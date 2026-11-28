@@ -84,6 +84,10 @@ p{margin:0 0 8px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg2);border-radius:14px;padding:4px;margin-bottom:14px}
 .seg button{padding:9px 0;border-radius:11px;font-weight:600;font-size:14px;color:var(--tx2);text-align:center}
 .seg button.on{background:var(--bg3);color:var(--tx)}
+.seg.two{grid-template-columns:1fr 1fr}
+.mon.wk span{min-width:96px}
+.li.hr .m{min-width:0}
+.li.hr.sel{box-shadow:inset 0 0 0 1.5px var(--mint2)}
 .grid7{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .gday{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:16px;padding:12px 14px}
 .gday.today{box-shadow:inset 0 0 0 1.5px rgba(63,224,160,.55)}
@@ -236,6 +240,7 @@ const wdOf = k => (kdate(k).getDay() + 6) % 7 + 1; // 1 = Пн
 const num = v => { const n = parseFloat(String(v || '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const hap = t => { try { if (tg && tg.HapticFeedback) t === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred('light'); } catch (e) {} };
 
+let period = 'month', wkSel = '';
 let D = null, month = '', view = 'team', busy = false, regDays = [], entryDate = '';
 const ERR = {auth: 'Не вдалося підтвердити вхід через Telegram', inactive: 'Тебе прибрано з команди', bad_date: 'Цю дату вже не можна змінити', not_registered: 'Спочатку зареєструйся', bad_payment: 'Перевір суму'};
 
@@ -278,6 +283,39 @@ function weekDays() { const t = D.today, mon = addD(t, -(wdOf(t) - 1)); return A
 const monthName = m => `${MON_N[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
 function months() { const out = []; let d = kdate(D.today.slice(0, 7) + '-01'); for (let i = 0; i < 4; i++) { out.unshift(dkey(d).slice(0, 7)); d.setMonth(d.getMonth() - 1); } return out; }
 function monBar() { const ms = months(), i = ms.indexOf(month); return `<div class="mon"><button data-a="mon" data-d="-1" ${i <= 0 ? 'disabled' : ''} aria-label="Попередній місяць">‹</button><span>${MON_N[+month.slice(5) - 1]}</span><button data-a="mon" data-d="1" ${i >= ms.length - 1 ? 'disabled' : ''} aria-label="Наступний місяць">›</button></div>`; }
+/* ---------- тижні ---------- */
+const monOf = k => addD(k, -(wdOf(k) - 1));
+function weeks() { const out = []; let k = monOf(D.today); for (let i = 0; i < 16; i++) { out.unshift(k); k = addD(k, -7); } return out; }
+function wkLabel(mon) { const e = addD(mon, 6), a = kdate(mon), b = kdate(e); return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MON[b.getMonth()]}` : `${fday(mon)} – ${fday(e)}`; }
+function wkShort(mon) { const e = addD(mon, 6), a = kdate(mon), b = kdate(e); return `${a.getDate()}.${pad(a.getMonth() + 1)}–${b.getDate()}.${pad(b.getMonth() + 1)}`; }
+function wkBar() { const ws = weeks(), i = ws.indexOf(wkSel); return `<div class="mon wk"><button data-a="wk" data-d="-1" ${i <= 0 ? 'disabled' : ''} aria-label="Попередній тиждень">‹</button><span>${wkSel === monOf(D.today) ? 'Цей тиждень' : wkShort(wkSel)}</span><button data-a="wk" data-d="1" ${i >= ws.length - 1 ? 'disabled' : ''} aria-label="Наступний тиждень">›</button></div>`; }
+const navBar = () => (period === 'week' ? wkBar() : monBar());
+const perSeg = () => `<div class="seg two">${[['week', '📅 Тиждень'], ['month', '🗓 Місяць']].map(([v, n]) => `<button class="${period === v ? 'on' : ''}" data-a="per" data-v="${v}">${n}</button>`).join('')}</div>`;
+const rateCache = {};
+function rateOf(id, m) { const k = id + m; if (rateCache[k] == null) rateCache[k] = stat(id, m).rate; return rateCache[k]; }
+const myPctOf = r => { const z = SHARE[r] != null ? SHARE[r] : r / 2; return D.me.id === GOSHA ? r - z : z; };
+// статистика за тиждень; ставка береться з місяця, до якого належить день
+function statW(id, mon) {
+  const end = addD(mon, 6), es = D.entries.filter(e => (!id || e.id === id) && e.date >= mon && e.date <= end);
+  let gross = 0, hours = 0, cut = 0, mine = 0, orders = 0;
+  es.forEach(e => { const r = rateOf(e.id, e.date.slice(0, 7)); gross += e.earned; hours += e.hours; orders += e.orders || 0; cut += e.earned * r / 100; mine += e.earned * myPctOf(r) / 100; });
+  cut = Math.round(cut); mine = Math.round(mine);
+  const days = WDS.map((_, i) => es.filter(e => e.date === addD(mon, i)).reduce((t, e) => t + e.earned, 0));
+  return {es, gross, hours, orders, cut, mine, partner: cut - mine, keep: gross - cut, shifts: es.filter(e => e.earned > 0 || e.hours > 0).length, days};
+}
+function histRow(lbl, sub, v, mx, a, d, on) {
+  return `<button class="li hr${on ? ' sel' : ''}" data-a="${a}" data-v="${d}"><span class="m"><b>${lbl}</b><small>${sub}</small><span class="bar sm"><i style="width:${mx ? Math.max(2, v / mx * 100).toFixed(1) : 0}%"></i></span></span><span class="v">${fmt(v)} грн</span></button>`;
+}
+// історія по тижнях і по місяцях (id = '' для всієї команди)
+function weekHist(id) {
+  const first = D.entries.filter(e => !id || e.id === id).map(e => e.date).sort()[0] || D.today, ws = weeks().filter(w => w >= addD(monOf(D.today), -7 * 9) && w >= monOf(first)).reverse(), st = ws.map(w => statW(id, w)), mx = Math.max(1, ...st.map(x => x.gross));
+  return `<h2>По тижнях <small>натисни, щоб відкрити</small></h2><div class="list">${ws.map((w, i) => histRow(w === monOf(D.today) ? `Цей тиждень, ${wkLabel(w)}` : wkLabel(w), `${st[i].shifts} ${pl(st[i].shifts, 'зміна', 'зміни', 'змін')}, ${fmt(st[i].hours)} год${id ? `, тобі ${fmt(st[i].keep)}` : `, твоя частка ${fmt(st[i].mine)}`}`, st[i].gross, mx, 'goWk', w, w === wkSel)).join('')}</div>`;
+}
+function monthHist(id) {
+  const first = (D.entries.filter(e => !id || e.id === id).map(e => e.date).sort()[0] || D.today).slice(0, 7), ms = months().filter(m => m >= first).reverse(), st = ms.map(m => (id ? stat(id, m) : teamStats(m).tot)), mx = Math.max(1, ...st.map(x => x.gross));
+  return `<h2>По місяцях <small>натисни, щоб відкрити</small></h2><div class="list">${ms.map((m, i) => histRow(monthName(m), `${st[i].shifts} ${pl(st[i].shifts, 'зміна', 'зміни', 'змін')}, ${fmt(st[i].hours)} год${id ? `, тобі ${fmt(st[i].keep)}` : `, твоя частка ${fmt(st[i].mine)}`}`, st[i].gross, mx, 'goMon', m, m === month)).join('')}</div>`;
+}
+const vsTxt = (a, b, lbl) => (b ? `, <span class="${a >= b ? 'up' : 'down'}">${sign((a - b) / b * 100)}% ${lbl}</span>` : '');
 /* ---------- візуальні блоки ---------- */
 const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(Math.round(n));
 const pctTxt = n => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -353,6 +391,8 @@ function tierHTML(s) {
 function render() {
   if (!D) return;
   if (!month) month = D.today.slice(0, 7);
+  if (!wkSel) wkSel = monOf(D.today);
+  for (const k in rateCache) delete rateCache[k];
   const app = $('#app');
   if (D.owner && view !== 'me') app.innerHTML = ownerHTML();
   else if (!D.courier) app.innerHTML = registerHTML();
@@ -375,20 +415,8 @@ function registerHTML() {
   <p class="mut center-t">Ти отримуєш ${100 - cfg().rate}% від заробленого. Від ${fmt(cfg().threshold)} грн за місяць — ${100 - cfg().rateHigh}%.</p>`;
 }
 
-function courierHTML() {
-  const c = D.courier, s = stat(c.id, month), isCur = month === D.today.slice(0, 7), cf = cfg(), hi = s.gross >= cf.threshold;
-  const fc = isCur ? forecast(c.id, c.days) : null, st = streak(c.id, c.days), prev = stat(c.id, prevMonth(month)).gross;
-  const best = s.es.reduce((b, e) => (e.earned > (b ? b.earned : 0) ? e : b), null);
-  let h = `<div class="top"><div><h1>Привіт, ${esc(c.name)} 👋</h1><p>${c.days.length ? `${c.days.map(d => WDS[d - 1]).join(', ')}, по ${c.hours} год` : 'Графік не вказано'}</p></div>${monBar()}</div>`;
-  if (D.owner) h += `<button class="lnk" data-a="view" data-v="team">← До команди</button>`;
-  h += `<div class="hero rowh">${ring(s.gross / cf.threshold, hi ? `${100 - cf.rateHigh}%` : `${Math.floor(Math.min(99, s.gross / cf.threshold * 100))}%`, hi ? 'тобі' : `до ${fmt(cf.threshold / 1000)}к`, hi)}
-    <div class="hm"><small>Заробив за ${monL(month)}</small><b class="big" data-cnt="${Math.round(s.gross)}" data-suf=" грн">${fmt(s.gross)} грн</b>
-    <small>${s.shifts} ${pl(s.shifts, 'зміна', 'зміни', 'змін')}, ${fmt(s.hours)} год${prev ? `, <span class="${s.gross >= prev ? 'up' : 'down'}">${sign((s.gross - prev) / prev * 100)}% до ${MON[+prevMonth(month).slice(5) - 1]}</span>` : ''}</small>${tierHTML(s)}</div></div>`;
-  if (fc) h += `<div class="fc"><span>🔮</span><div><b>Прогноз на ${monL(month)}: ~${fmt(fc.total)} грн</b><small>${fc.rem} ${pl(fc.rem, 'зміна', 'зміни', 'змін')} за графіком до кінця місяця, у середньому ${fmt(fc.avg)} грн за зміну${!hi && fc.avg > 0 ? `. До ${100 - cf.rateHigh}% собі потрібно ще ~${Math.ceil((cf.threshold - s.gross) / fc.avg)} ${pl(Math.ceil((cf.threshold - s.gross) / fc.avg), 'зміна', 'зміни', 'змін')}` : ''}</small></div></div>`;
-  h += `<div class="split"><div class="cell ok"><small>Тобі ${100 - s.rate}%</small><b>${fmt(s.keep)} грн</b></div><div class="cell"><small>Команді ${s.rate}%</small><b>${fmt(s.cut)} грн</b></div>
-  <div class="cell"><small>Вже віддав</small><b>${fmt(s.paid)} грн</b></div><div class="cell ${s.owed ? 'warn' : 'ok'}"><small>Ще віддати</small><b>${fmt(s.owed)} грн</b></div></div>`;
-  h += `<div class="chips3"><div><b>${s.hours ? fmt(s.gross / s.hours) : '—'}</b><small>грн за годину</small></div><div><b>${best ? fmt(best.earned) : '—'}</b><small>${best ? `рекорд, ${fday(best.date)}` : 'рекорд дня'}</small></div><div><b>${st}</b><small>${pl(st, 'зміна', 'зміни', 'змін')} поспіль 🔥</small></div></div>`;
-  if (isCur) {
+function entryForm(c) {
+  let h = '';
     const d = entryDate || D.today, ex = D.entries.find(e => e.id === c.id && e.date === d);
     h += `<h2>${d === D.today ? 'Сьогоднішня зміна' : `Зміна ${fday(d)}`} <small>${ex ? 'записано, можна змінити' : 'впиши після зміни'}</small></h2>
     <form class="card form" data-f="entry">
@@ -400,10 +428,30 @@ function courierHTML() {
       <button class="btn w" type="submit">${ex ? 'Оновити' : 'Зберегти'}</button>
       ${ex ? `<button class="btn red w" type="button" data-a="delEntry" data-d="${d}">Видалити запис</button>` : ''}
     </form>`;
+  return h;
+}
+function courierHTML() {
+  if (period === 'week') return courierWeekHTML();
+  const c = D.courier, s = stat(c.id, month), isCur = month === D.today.slice(0, 7), cf = cfg(), hi = s.gross >= cf.threshold;
+  const fc = isCur ? forecast(c.id, c.days) : null, st = streak(c.id, c.days), prev = stat(c.id, prevMonth(month)).gross;
+  const best = s.es.reduce((b, e) => (e.earned > (b ? b.earned : 0) ? e : b), null);
+  let h = `<div class="top"><div><h1>Привіт, ${esc(c.name)} 👋</h1><p>${c.days.length ? `${c.days.map(d => WDS[d - 1]).join(', ')}, по ${c.hours} год` : 'Графік не вказано'}</p></div>${navBar()}</div>`;
+  if (D.owner) h += `<button class="lnk" data-a="view" data-v="team">← До команди</button>`;
+  h += perSeg();
+  h += `<div class="hero rowh">${ring(s.gross / cf.threshold, hi ? `${100 - cf.rateHigh}%` : `${Math.floor(Math.min(99, s.gross / cf.threshold * 100))}%`, hi ? 'тобі' : `до ${fmt(cf.threshold / 1000)}к`, hi)}
+    <div class="hm"><small>Заробив за ${monL(month)}</small><b class="big" data-cnt="${Math.round(s.gross)}" data-suf=" грн">${fmt(s.gross)} грн</b>
+    <small>${s.shifts} ${pl(s.shifts, 'зміна', 'зміни', 'змін')}, ${fmt(s.hours)} год${prev ? `, <span class="${s.gross >= prev ? 'up' : 'down'}">${sign((s.gross - prev) / prev * 100)}% до ${MON[+prevMonth(month).slice(5) - 1]}</span>` : ''}</small>${tierHTML(s)}</div></div>`;
+  if (fc) h += `<div class="fc"><span>🔮</span><div><b>Прогноз на ${monL(month)}: ~${fmt(fc.total)} грн</b><small>${fc.rem} ${pl(fc.rem, 'зміна', 'зміни', 'змін')} за графіком до кінця місяця, у середньому ${fmt(fc.avg)} грн за зміну${!hi && fc.avg > 0 ? `. До ${100 - cf.rateHigh}% собі потрібно ще ~${Math.ceil((cf.threshold - s.gross) / fc.avg)} ${pl(Math.ceil((cf.threshold - s.gross) / fc.avg), 'зміна', 'зміни', 'змін')}` : ''}</small></div></div>`;
+  h += `<div class="split"><div class="cell ok"><small>Тобі ${100 - s.rate}%</small><b>${fmt(s.keep)} грн</b></div><div class="cell"><small>Команді ${s.rate}%</small><b>${fmt(s.cut)} грн</b></div>
+  <div class="cell"><small>Вже віддав</small><b>${fmt(s.paid)} грн</b></div><div class="cell ${s.owed ? 'warn' : 'ok'}"><small>Ще віддати</small><b>${fmt(s.owed)} грн</b></div></div>`;
+  h += `<div class="chips3"><div><b>${s.hours ? fmt(s.gross / s.hours) : '—'}</b><small>грн за годину</small></div><div><b>${best ? fmt(best.earned) : '—'}</b><small>${best ? `рекорд, ${fday(best.date)}` : 'рекорд дня'}</small></div><div><b>${st}</b><small>${pl(st, 'зміна', 'зміни', 'змін')} поспіль 🔥</small></div></div>`;
+  if (isCur) {
+    h += entryForm(c);
     const wk = weekDays(), vals = wk.map(k => (D.entries.find(e => e.id === c.id && e.date === k) || {}).earned || 0);
     h += `<h2>Цей тиждень <small>${fmt(vals.reduce((a, b) => a + b, 0))} грн</small></h2><div class="card">${bars(vals, WDS, wk.indexOf(D.today))}</div>`;
   }
   h += `<h2>Календар <small>${monL(month)}</small></h2><div class="card">${heat(c.id, month, c.days)}</div>`;
+  h += monthHist(c.id);
   const bd = badges(c.id);
   h += `<h2>Досягнення <small>${bd.filter(b => b[2]).length} з ${bd.length}</small></h2><div class="bdg">${bd.map(b => `<div class="${b[2] ? 'on' : ''}"><span>${b[0]}</span><small>${b[1]}</small></div>`).join('')}</div>`;
   const list = s.es.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -419,6 +467,38 @@ function courierHTML() {
   return h;
 }
 
+function courierWeekHTML() {
+  const c = D.courier, cf = cfg(), w = statW(c.id, wkSel), pw = statW(c.id, addD(wkSel, -7)), isCur = wkSel === monOf(D.today);
+  const planned = WDS.map((_, i) => addD(wkSel, i)).filter(k => k <= D.today && k >= (c.joined || '') && c.days.includes(wdOf(k))).length;
+  const best = w.es.reduce((b, e) => (e.earned > (b ? b.earned : 0) ? e : b), null);
+  let h = `<div class="top"><div><h1>Привіт, ${esc(c.name)} 👋</h1><p>${c.days.length ? `${c.days.map(d => WDS[d - 1]).join(', ')}, по ${c.hours} год` : 'Графік не вказано'}</p></div>${navBar()}</div>`;
+  if (D.owner) h += `<button class="lnk" data-a="view" data-v="team">← До команди</button>`;
+  h += perSeg();
+  h += `<div class="hero"><small>Заробив за тиждень, ${wkLabel(wkSel)}</small><b class="big">${fmt(w.gross)} грн</b>
+    <small>${w.shifts} ${pl(w.shifts, 'зміна', 'зміни', 'змін')}, ${fmt(w.hours)} год${vsTxt(w.gross, pw.gross, 'до минулого тижня')}</small>
+    <div class="mine"><div><small>Тобі</small><b>${fmt(w.keep)} грн</b></div><div><small>Команді</small><b>${fmt(w.cut)} грн</b></div><div><small>Минулий тиждень</small><b>${fmt(pw.gross)} грн</b></div></div></div>`;
+  h += `<div class="chips3"><div><b>${w.hours ? fmt(w.gross / w.hours) : '—'}</b><small>грн за годину</small></div><div><b>${w.shifts ? fmt(w.gross / w.shifts) : '—'}</b><small>грн за зміну</small></div><div><b>${best ? fmt(best.earned) : '—'}</b><small>${best ? `кращий день, ${WDS[wdOf(best.date) - 1]}` : 'кращий день'}</small></div></div>`;
+  if (planned) h += `<div class="card" style="margin-top:8px"><small class="mut">За графіком ${planned} ${pl(planned, 'день', 'дні', 'днів')}, відпрацював ${Math.min(planned, w.shifts)}</small><span class="bar"><i style="width:${Math.min(100, w.shifts / planned * 100).toFixed(0)}%"></i></span></div>`;
+  h += `<h2>По днях <small>${wkLabel(wkSel)}</small></h2><div class="card">${bars(w.days, WDS, isCur ? wdOf(D.today) - 1 : -1)}</div>`;
+  if (isCur) h += entryForm(c);
+  const list = w.es.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+  h += `<h2>Зміни за тиждень <small>${list.length}</small></h2><div class="list">${list.length ? list.map(e => `<button class="li" data-a="edit" data-d="${e.date}"><span class="m"><b>${fday(e.date)}, ${WDS[wdOf(e.date) - 1]}</b><small>${e.hours} год${e.orders ? `, ${e.orders} замовл.` : ''}${e.hours ? `, ${fmt(e.earned / e.hours)} грн/год` : ''}</small></span><span class="v">${fmt(e.earned)} грн</span></button>`).join('') : '<div class="empty">За цей тиждень записів немає</div>'}</div>`;
+  h += weekHist(c.id);
+  h += `<p class="mut" style="margin-top:14px">Віддавати команді гроші потрібно за місяць. Тиждень показує, скільки ти заробляєш зараз.</p>`;
+  return h;
+}
+function ownerWeekHTML() {
+  const w = statW('', wkSel), pw = statW('', addD(wkSel, -7)), isCur = wkSel === monOf(D.today), medals = ['🥇', '🥈', '🥉'];
+  const team = D.couriers.map(c => ({c, s: statW(c.id, wkSel)})).filter(x => x.c.active || x.s.gross).sort((a, b) => b.s.gross - a.s.gross);
+  let h = `<div class="hero"><small>Команда заробила за тиждень, ${wkLabel(wkSel)}</small><b class="big">${fmt(w.gross)} грн</b>
+    <small>${w.shifts} ${pl(w.shifts, 'зміна', 'зміни', 'змін')}, ${fmt(w.hours)} год${w.hours ? `, ${fmt(w.gross / w.hours)} грн/год` : ''}${vsTxt(w.gross, pw.gross, 'до минулого тижня')}</small>
+    <div class="mine"><div><small>Твоя частка</small><b>${fmt(w.mine)} грн</b></div><div><small>${PARTNER}</small><b>${fmt(w.partner)} грн</b></div><div><small>Віддають усього</small><b>${fmt(w.cut)} грн</b></div></div></div>`;
+  h += `<div class="split"><div class="cell"><small>Минулий тиждень</small><b>${fmt(pw.gross)} грн</b></div><div class="cell"><small>Твоя частка тоді</small><b>${fmt(pw.mine)} грн</b></div></div>`;
+  h += `<h2>Команда по днях <small>${wkLabel(wkSel)}</small></h2><div class="card">${bars(w.days, WDS, isCur ? wdOf(D.today) - 1 : -1)}</div>`;
+  h += `<h2>Рейтинг тижня</h2><div class="list">${team.length ? team.map(({c, s}, i) => `<button class="li${c.active ? '' : ' off'}" data-a="courier" data-id="${c.id}"><span class="md">${s.gross && i < 3 ? medals[i] : `<i>${i + 1}</i>`}</span><span class="m"><b>${esc(c.name)}</b><small>${s.shifts} ${pl(s.shifts, 'зміна', 'зміни', 'змін')}, ${fmt(s.hours)} год${s.hours ? `, ${fmt(s.gross / s.hours)} грн/год` : ''}</small><span class="bar sm"><i style="width:${w.gross ? Math.min(100, s.gross / Math.max(1, team[0].s.gross) * 100).toFixed(1) : 0}%"></i></span></span><span class="v">${fmt(s.gross)} грн<small>віддає ${fmt(s.cut)}</small></span></button>`).join('') : '<div class="empty">Поки нікого</div>'}</div>`;
+  h += weekHist('');
+  return h;
+}
 function teamStats(m) {
   const team = D.couriers.map(c => ({c, s: stat(c.id, m)}));
   const tot = team.reduce((t, x) => { ['gross', 'cut', 'mine', 'partner', 'paid', 'owed', 'hours', 'shifts'].forEach(k => { t[k] += x.s[k]; }); return t; }, {gross: 0, cut: 0, mine: 0, partner: 0, paid: 0, owed: 0, hours: 0, shifts: 0});
@@ -441,9 +521,11 @@ function ownerHTML() {
   const active = D.couriers.filter(c => c.active).length, medals = ['🥇', '🥈', '🥉'];
   let fcMine = 0, fcGross = 0;
   if (isCur) team.forEach(({c, s}) => { if (!c.active) return; const f = forecast(c.id, c.days); const g = f ? f.total : s.gross; const r = g >= cfg().threshold ? cfg().rateHigh : cfg().rate; fcGross += g; fcMine += Math.round(g * (SHARE[r] != null ? SHARE[r] : r / 2) / 100); });
-  let h = `<div class="top"><div><h1>Команда</h1><p>${active} ${pl(active, 'активний курʼєр', 'активні курʼєри', 'активних курʼєрів')}</p></div>${monBar()}</div>
+  let h = `<div class="top"><div><h1>Команда</h1><p>${active} ${pl(active, 'активний курʼєр', 'активні курʼєри', 'активних курʼєрів')}</p></div>${view === 'team' ? navBar() : monBar()}</div>
   <div class="seg">${[['team', 'Курʼєри'], ['plan', 'Графік'], ['money', 'Оплати']].map(([v, n]) => `<button class="${view === v ? 'on' : ''}" data-a="view" data-v="${v}">${n}</button>`).join('')}</div>`;
-  if (view === 'team') {
+  if (view === 'team') h += perSeg();
+  if (view === 'team' && period === 'week') h += ownerWeekHTML();
+  else if (view === 'team') {
     h += `<div class="hero"><small>Команда заробила за ${monL(month)}</small><b class="big" data-cnt="${Math.round(tot.gross)}" data-suf=" грн">${fmt(tot.gross)} грн</b>
       <small>${tot.shifts} ${pl(tot.shifts, 'зміна', 'зміни', 'змін')}, ${fmt(tot.hours)} год${tot.hours ? `, ${fmt(tot.gross / tot.hours)} грн/год` : ''}${prev ? `, <span class="${tot.gross >= prev ? 'up' : 'down'}">${sign((tot.gross - prev) / prev * 100)}% до ${MON[+prevMonth(month).slice(5) - 1]}</span>` : ''}</small>
       <div class="mine"><div><small>Твоя частка</small><b data-cnt="${tot.mine}" data-suf=" грн">${fmt(tot.mine)} грн</b></div><div><small>${PARTNER}</small><b>${fmt(tot.partner)} грн</b></div><div><small>Віддають усього</small><b>${fmt(tot.cut)} грн</b></div></div></div>`;
@@ -453,6 +535,7 @@ function ownerHTML() {
     const n = daysIn(month), dv = dayVals('', month), vals = Array.from({length: n}, (_, i) => dv[`${month}-${pad(i + 1)}`] || 0);
     h += `<h2>Заробіток команди по днях <small>${monL(month)}</small></h2><div class="card">${bars(vals, vals.map((_, i) => ((i + 1) % 5 === 0 || i === 0 ? String(i + 1) : '')), isCur ? +D.today.slice(8) - 1 : -1)}</div>`;
     h += sourcesHTML();
+    h += monthHist('');
     h += `<h2>Рейтинг <small>до ${fmt(cfg().threshold)} — ставка ${cfg().rate}%</small></h2><div class="list">${team.length ? team.map(({c, s}, i) => `<button class="li${c.active ? '' : ' off'}" data-a="courier" data-id="${c.id}"><span class="md">${c.active && s.gross && i < 3 ? medals[i] : `<i>${i + 1}</i>`}</span><span class="m"><b>${esc(c.name)}<span class="badge${s.rate === cfg().rateHigh ? ' hi' : ''}">${s.rate}%</span></b><small>${s.shifts} ${pl(s.shifts, 'зміна', 'зміни', 'змін')}${s.last ? `, остання ${fday(s.last)}` : ''}${c.active ? '' : ', не в команді'}</small><span class="bar sm"><i style="width:${Math.min(100, s.gross / cfg().threshold * 100).toFixed(1)}%"></i></span></span><span class="v">${fmt(s.gross)} грн<small>${s.owed ? `винен ${fmt(s.owed)}` : s.cut ? 'усе віддав ✓' : ''}</small></span></button>`).join('') : '<div class="empty">Поки нікого. Скинь курʼєрам посилання на бота.</div>'}</div>`;
   } else if (view === 'plan') {
     const wk = weekDays(), todayPlan = D.couriers.filter(c => c.active && c.days.includes(wdOf(D.today))), todayDone = todayPlan.filter(c => D.entries.some(e => e.id === c.id && e.date === D.today));
@@ -549,6 +632,7 @@ function courierSheet(id) {
     <div class="cell"><small>Годин</small><b>${fmt(at.hours)}</b></div><div class="cell"><small>Замовлень</small><b>${fmt(at.orders)}</b></div>
     <div class="cell"><small>Середнє за зміну</small><b>${at.n ? fmt(at.gross / at.n) : 0} грн</b></div><div class="cell"><small>Середнє за годину</small><b>${at.hours ? fmt(at.gross / at.hours) : 0} грн</b></div>
     <div class="cell"><small>Замовлень за зміну</small><b>${at.n ? (Math.round(at.orders / at.n * 10) / 10).toString().replace('.', ',') : 0}</b></div><div class="cell"><small>Рекорд дня</small><b>${at.best ? `${fmt(at.best.earned)} грн` : '—'}</b></div></div>
+    <h2>Заробіток по тижнях <small>останні 8</small></h2><div class="card in-sheet">${(() => { const ws = weeks().slice(-8), v = ws.map(x => statW(id, x).gross); return bars(v, ws.map(x => String(+x.slice(8)) + '.' + x.slice(5, 7)), ws.indexOf(wkSel)) + `<p class="mut" style="margin:8px 0 0">Цей тиждень ${fmt(v[7])} грн, минулий ${fmt(v[6])} грн</p>`; })()}</div>
     <h2>Заробіток по місяцях</h2><div class="card in-sheet">${bars(mv, ms.map(m => MON_N[+m.slice(5) - 1].slice(0, 3)), ms.indexOf(month))}</div>
     <h2>Середнє по днях тижня</h2><div class="card in-sheet">${bars(at.wd.map(Math.round), WDS, at.wd.indexOf(Math.max(...at.wd)))}<p class="mut" style="margin:8px 0 0">${Math.max(...at.wd) ? `Найкращий день — ${WDS[at.wd.indexOf(Math.max(...at.wd))]}, у середньому ${fmt(Math.max(...at.wd))} грн` : 'Ще мало даних'}</p></div>
     <h2>Календар</h2><div class="card in-sheet">${heat(id, month, c.days)}</div>
@@ -591,9 +675,13 @@ function openChat(c, text) {
 const A = {
   mon: d => { const ms = months(), i = ms.indexOf(month) + +d.d; if (ms[i]) { month = ms[i]; entryDate = ''; render(); } },
   view: d => { view = d.v; render(); scrollTo(0, 0); },
+  per: d => { period = d.v; entryDate = ''; hap(); render(); },
+  wk: d => { const ws = weeks(), i = ws.indexOf(wkSel) + +d.d; if (ws[i]) { wkSel = ws[i]; entryDate = ''; render(); } },
+  goWk: d => { period = 'week'; wkSel = d.v; entryDate = ''; hap(); render(); scrollTo({top: 0, behavior: 'smooth'}); },
+  goMon: d => { period = 'month'; month = d.v; entryDate = ''; hap(); render(); scrollTo({top: 0, behavior: 'smooth'}); },
   regDay: (d, b) => { const n = +d.d; regDays = regDays.includes(n) ? regDays.filter(x => x !== n) : [...regDays, n]; b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); },
   schDay: (d, b) => { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); },
-  edit: d => { if (month !== D.today.slice(0, 7)) return; entryDate = d.d; render(); const f = $('[data-f=entry]'); if (f) f.scrollIntoView({behavior: 'smooth', block: 'center'}); },
+  edit: d => { if (period === 'week' ? wkSel !== monOf(D.today) : month !== D.today.slice(0, 7)) return; entryDate = d.d; render(); const f = $('[data-f=entry]'); if (f) f.scrollIntoView({behavior: 'smooth', block: 'center'}); },
   delEntry: (d, b) => { if (confirmDel !== d.d) { confirmDel = d.d; b.textContent = 'Точно видалити?'; return; } confirmDel = ''; run('delEntry', {date: d.d}, 'Запис видалено', b).then(() => { entryDate = ''; render(); }); },
   courier: d => courierSheet(d.id),
   active: (d, b) => run('active', {for: d.id, active: d.on === '1'}, d.on === '1' ? 'Повернуто в команду' : 'Прибрано з команди', b),
