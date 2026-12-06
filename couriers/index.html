@@ -85,6 +85,41 @@ p{margin:0 0 8px}
 .seg button{padding:9px 0;border-radius:11px;font-weight:600;font-size:14px;color:var(--tx2);text-align:center}
 .seg button.on{background:var(--bg3);color:var(--tx)}
 .seg.two{grid-template-columns:1fr 1fr}
+.seg.tabs{grid-template-columns:repeat(5,auto);overflow-x:auto;scrollbar-width:none}
+.seg.tabs::-webkit-scrollbar{display:none}
+.seg.tabs button{font-size:13.5px;padding:9px 10px;white-space:nowrap}
+.segr{position:relative}
+.segr input{position:absolute;opacity:0;pointer-events:none}
+.segr span{display:block;padding:10px 6px;border-radius:11px;font-weight:600;font-size:13px;color:var(--tx2);text-align:center;line-height:1.25}
+.segr input:checked+span{background:var(--bg3);color:var(--tx)}
+.segr input:focus-visible+span{outline:2px solid var(--mint)}
+.form label.tgl,.tgl{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:10px;font-size:14px;color:var(--tx)!important;line-height:1.35}
+.tgl input{width:22px;height:22px;accent-color:var(--mint2);flex:none}
+.in.sm{display:inline-block;width:auto;padding:6px 8px;margin:0 2px}
+.funnel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.funnel>div{background:rgba(255,255,255,.05);border-radius:14px;padding:10px 8px;position:relative;overflow:hidden}
+.funnel span{font-size:16px}
+.funnel b{display:block;font:600 20px/1.2 var(--fd);margin-top:4px}
+.funnel small{display:block;font-size:11px;line-height:1.2}
+.funnel i{position:absolute;left:0;bottom:0;height:3px;background:var(--mint)}
+.stg{display:flex;flex-wrap:wrap;gap:6px}
+.stg button{padding:9px 12px;border-radius:12px;background:var(--bg3);font-size:13.5px}
+.stg button.on{background:rgba(63,224,160,.2);box-shadow:inset 0 0 0 1.5px var(--mint)}
+.ntf{margin-top:8px}
+.ntf.on{box-shadow:inset 0 0 0 1.5px rgba(63,224,160,.4)}
+.ntf p{margin:6px 0 12px;font-size:13.5px}
+.proofin{position:relative;display:block!important}
+.proofin input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.proofin span{display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:14px;border:1.5px dashed rgba(163,167,207,.35);color:var(--tx2);font-size:14px}
+.proofin.has span{border-style:solid;border-color:var(--mint2);color:var(--tx)}
+.proofin img{width:38px;height:52px;object-fit:cover;border-radius:6px}
+.proofimg{min-height:120px;display:grid;place-items:center;background:var(--bg2);border-radius:16px;overflow:hidden}
+.proofimg img{width:100%;display:block}
+.rank{margin-top:8px}
+.tier.bonus{margin-top:8px;padding:10px 12px;border-radius:14px;font-size:13.5px;line-height:1.4;background:rgba(255,193,94,.12);color:var(--tx)}
+.mygear{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mygear span{font-size:13px;padding:7px 11px;border-radius:99px;background:var(--bg2)}
+a.btn{display:block;text-align:center;text-decoration:none}
 .paycard{border-radius:22px;padding:18px;background:radial-gradient(120% 120% at 0% 0%,rgba(127,184,255,.35),transparent 60%),linear-gradient(135deg,#2A2F6B,#171A36 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.25)}
 .paycard.empty{background:var(--bg2);box-shadow:inset 0 0 0 1.5px rgba(255,193,94,.45)}
 .pc-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--tx2)}
@@ -256,7 +291,7 @@ const hap = t => { try { if (tg && tg.HapticFeedback) t === 'ok' ? tg.HapticFeed
 
 let period = 'month', wkSel = '';
 let D = null, month = '', view = 'team', busy = false, regDays = [], entryDate = '';
-const ERR = {auth: 'Не вдалося підтвердити вхід через Telegram', inactive: 'Тебе прибрано з команди', bad_date: 'Цю дату вже не можна змінити', not_registered: 'Спочатку зареєструйся', bad_payment: 'Перевір суму'};
+const ERR = {auth: 'Не вдалося підтвердити вхід через Telegram', inactive: 'Тебе прибрано з команди', bad_date: 'Цю дату вже не можна змінити', not_registered: 'Спочатку зареєструйся', bad_payment: 'Перевір суму', need_proof: 'Додай скрін з Bolt до цієї зміни', image_big: 'Скрін завеликий, спробуй інший', bad_image: 'Не вдалося прочитати картинку', no_proof: 'Скріна немає', tg_fail: 'Бот не зміг написати. Відкрий бота і натисни Start', bad_name: 'Впиши імʼя'};
 
 async function api(action, data = {}) {
   const r = await fetch(API, {method: 'POST', body: JSON.stringify(Object.assign({initData: tg.initData, action}, data))});
@@ -291,7 +326,7 @@ function stat(id, m) {
   const zPct = SHARE[rate] != null ? SHARE[rate] : rate / 2, myPct = D.me.id === GOSHA ? rate - zPct : zPct, mine = Math.round(gross * myPct / 100), partner = cut - mine;
   const paid = D.payments.filter(p => p.id === id && p.date.slice(0, 7) === m).reduce((s, p) => s + p.amount, 0);
   const last = D.entries.filter(e => e.id === id).map(e => e.date).sort().pop() || '';
-  return {es, myPct, mine, partner, gross, hours, shifts: es.filter(e => e.earned > 0 || e.hours > 0).length, rate, cut, keep: gross - cut, paid, owed: Math.max(0, cut - paid), last};
+  return {es, myPct, mine, partner, gross, hours, shifts: es.filter(e => e.earned > 0 || e.hours > 0).length, rate, cut, keep: gross - cut, paid, owed: Math.max(0, (cfg().flow === 'courier' ? cut : gross - cut) - paid), last};
 }
 function weekDays() { const t = D.today, mon = addD(t, -(wdOf(t) - 1)); return Array.from({length: 7}, (_, i) => addD(mon, i)); }
 const monthName = m => `${MON_N[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
@@ -441,6 +476,8 @@ function entryForm(c) {
       <label>Годин<input class="in" name="hours" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="${ex ? ex.hours : ''}" placeholder="${c.hours || 4}"></label>
       <label>Заробив, грн<input class="in" name="earned" type="number" inputmode="decimal" min="0" value="${ex ? ex.earned : ''}" placeholder="800"></label>
       <label class="w">Замовлень (необовʼязково)<input class="in" name="orders" type="number" inputmode="numeric" min="0" value="${ex && ex.orders ? ex.orders : ''}"></label>
+      <label class="w proofin${pendingProof ? ' has' : ''}"><input type="file" name="proof" accept="image/*"><span>${pendingProof ? `<img src="${pendingProof}" alt="">✅ Скрін додано, натисни, щоб замінити` : ex && ex.proof ? '📸 Скрін уже є. Натисни, щоб замінити' : `📸 Додати скрін з Bolt${cfg().proofRequired ? ' (обовʼязково)' : ''}`}</span></label>
+      ${ex && ex.proof ? `<button class="lnk w" type="button" data-a="seeProof" data-id="${c.id}" data-d="${d}" style="margin:0">Подивитися скрін</button>` : ''}
       <button class="btn w" type="submit">${ex ? 'Оновити' : 'Зберегти'}</button>
       ${ex ? `<button class="btn red w" type="button" data-a="delEntry" data-d="${d}">Видалити запис</button>` : ''}
     </form>`;
@@ -459,7 +496,8 @@ function courierHTML() {
     <small>${s.shifts} ${pl(s.shifts, 'зміна', 'зміни', 'змін')}, ${fmt(s.hours)} год${prev ? `, <span class="${s.gross >= prev ? 'up' : 'down'}">${sign((s.gross - prev) / prev * 100)}% до ${MON[+prevMonth(month).slice(5) - 1]}</span>` : ''}</small>${tierHTML(s)}</div></div>`;
   if (fc) h += `<div class="fc"><span>🔮</span><div><b>Прогноз на ${monL(month)}: ~${fmt(fc.total)} грн</b><small>${fc.rem} ${pl(fc.rem, 'зміна', 'зміни', 'змін')} за графіком до кінця місяця, у середньому ${fmt(fc.avg)} грн за зміну${!hi && fc.avg > 0 ? `. До ${100 - cf.rateHigh}% собі потрібно ще ~${Math.ceil((cf.threshold - s.gross) / fc.avg)} ${pl(Math.ceil((cf.threshold - s.gross) / fc.avg), 'зміна', 'зміни', 'змін')}` : ''}</small></div></div>`;
   h += `<div class="split"><div class="cell ok"><small>Тобі ${100 - s.rate}%</small><b>${fmt(s.keep)} грн</b></div><div class="cell"><small>Команді ${s.rate}%</small><b>${fmt(s.cut)} грн</b></div>
-  <div class="cell"><small>Вже віддав</small><b>${fmt(s.paid)} грн</b></div><div class="cell ${s.owed ? 'warn' : 'ok'}"><small>Ще віддати</small><b>${fmt(s.owed)} грн</b></div></div>`;
+  <div class="cell"><small>${TEAMPAY() ? 'Вже отримав' : 'Вже віддав'}</small><b>${fmt(s.paid)} грн</b></div><div class="cell ${s.owed ? 'warn' : 'ok'}"><small>${TEAMPAY() ? 'Ще отримаєш' : 'Ще віддати'}</small><b>${fmt(s.owed)} грн</b></div></div>`;
+  h += rankHTML() + myGearHTML();
   h += `<div class="chips3"><div><b>${s.hours ? fmt(s.gross / s.hours) : '—'}</b><small>грн за годину</small></div><div><b>${best ? fmt(best.earned) : '—'}</b><small>${best ? `рекорд, ${fday(best.date)}` : 'рекорд дня'}</small></div><div><b>${st}</b><small>${pl(st, 'зміна', 'зміни', 'змін')} поспіль 🔥</small></div></div>`;
   if (isCur) {
     h += entryForm(c);
@@ -471,7 +509,7 @@ function courierHTML() {
   const bd = badges(c.id);
   h += `<h2>Досягнення <small>${bd.filter(b => b[2]).length} з ${bd.length}</small></h2><div class="bdg">${bd.map(b => `<div class="${b[2] ? 'on' : ''}"><span>${b[0]}</span><small>${b[1]}</small></div>`).join('')}</div>`;
   const list = s.es.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-  h += `<h2>Зміни <small>${list.length}</small></h2><div class="list">${list.length ? list.map(e => `<button class="li" data-a="edit" data-d="${e.date}"><span class="m"><b>${fday(e.date)}, ${WDS[wdOf(e.date) - 1]}</b><small>${e.hours} год${e.orders ? `, ${e.orders} замовл.` : ''}${e.hours ? `, ${fmt(e.earned / e.hours)} грн/год` : ''}</small></span><span class="v">${fmt(e.earned)} грн</span></button>`).join('') : '<div class="empty">Поки немає записів</div>'}</div>`;
+  h += `<h2>Зміни <small>${list.length}</small></h2><div class="list">${list.length ? list.map(e => `<button class="li" data-a="edit" data-d="${e.date}"><span class="m"><b>${fday(e.date)}, ${WDS[wdOf(e.date) - 1]}</b><small>${e.hours} год${e.orders ? `, ${e.orders} замовл.` : ''}${e.hours ? `, ${fmt(e.earned / e.hours)} грн/год` : ''}</small></span><span class="v">${fmt(e.earned)} грн${e.proof ? '<small>📸</small>' : ''}</span></button>`).join('') : '<div class="empty">Поки немає записів</div>'}</div>`;
   h += accHTML(c) + inviteHTML(c) + supportHTML();
   h += `<h2>Мій графік</h2><form class="card form" data-f="schedule">
     <label class="w">Робочі дні<div class="days">${WDS.map((w, i) => `<button type="button" data-a="schDay" data-d="${i + 1}" class="${c.days.includes(i + 1) ? 'on' : ''}" aria-pressed="${c.days.includes(i + 1)}">${w}</button>`).join('')}</div></label>
@@ -494,11 +532,12 @@ function courierWeekHTML() {
     <small>${w.shifts} ${pl(w.shifts, 'зміна', 'зміни', 'змін')}, ${fmt(w.hours)} год${vsTxt(w.gross, pw.gross, 'до минулого тижня')}</small>
     <div class="mine"><div><small>Тобі</small><b>${fmt(w.keep)} грн</b></div><div><small>Команді</small><b>${fmt(w.cut)} грн</b></div><div><small>Минулий тиждень</small><b>${fmt(pw.gross)} грн</b></div></div></div>`;
   h += `<div class="chips3"><div><b>${w.hours ? fmt(w.gross / w.hours) : '—'}</b><small>грн за годину</small></div><div><b>${w.shifts ? fmt(w.gross / w.shifts) : '—'}</b><small>грн за зміну</small></div><div><b>${best ? fmt(best.earned) : '—'}</b><small>${best ? `кращий день, ${WDS[wdOf(best.date) - 1]}` : 'кращий день'}</small></div></div>`;
+  h += rankHTML() + myGearHTML();
   if (planned) h += `<div class="card" style="margin-top:8px"><small class="mut">За графіком ${planned} ${pl(planned, 'день', 'дні', 'днів')}, відпрацював ${Math.min(planned, w.shifts)}</small><span class="bar"><i style="width:${Math.min(100, w.shifts / planned * 100).toFixed(0)}%"></i></span></div>`;
   h += `<h2>По днях <small>${wkLabel(wkSel)}</small></h2><div class="card">${bars(w.days, WDS, isCur ? wdOf(D.today) - 1 : -1)}</div>`;
   if (isCur) h += entryForm(c);
   const list = w.es.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-  h += `<h2>Зміни за тиждень <small>${list.length}</small></h2><div class="list">${list.length ? list.map(e => `<button class="li" data-a="edit" data-d="${e.date}"><span class="m"><b>${fday(e.date)}, ${WDS[wdOf(e.date) - 1]}</b><small>${e.hours} год${e.orders ? `, ${e.orders} замовл.` : ''}${e.hours ? `, ${fmt(e.earned / e.hours)} грн/год` : ''}</small></span><span class="v">${fmt(e.earned)} грн</span></button>`).join('') : '<div class="empty">За цей тиждень записів немає</div>'}</div>`;
+  h += `<h2>Зміни за тиждень <small>${list.length}</small></h2><div class="list">${list.length ? list.map(e => `<button class="li" data-a="edit" data-d="${e.date}"><span class="m"><b>${fday(e.date)}, ${WDS[wdOf(e.date) - 1]}</b><small>${e.hours} год${e.orders ? `, ${e.orders} замовл.` : ''}${e.hours ? `, ${fmt(e.earned / e.hours)} грн/год` : ''}</small></span><span class="v">${fmt(e.earned)} грн${e.proof ? '<small>📸</small>' : ''}</span></button>`).join('') : '<div class="empty">За цей тиждень записів немає</div>'}</div>`;
   h += weekHist(c.id);
   h += accHTML(c);
   h += `<p class="mut" style="margin-top:14px">Віддавати команді гроші потрібно за місяць. Тиждень показує, скільки ти заробляєш зараз.</p>`;
@@ -528,10 +567,11 @@ function alertsHTML() {
     const s = stat(c.id, D.today.slice(0, 7)), since = s.last || c.joined, gap = Math.round((kdate(D.today) - kdate(since)) / 864e5);
     if (gap >= 3) out.push({i: '😶', t: `${c.name} не вписує зміни ${gap} ${pl(gap, 'день', 'дні', 'днів')}`, c, kind: 'silent'});
     const ps = stat(c.id, pm);
-    if (ps.owed > 0) out.push({i: '💸', t: `${c.name} винен ${fmt(ps.owed)} грн за ${monL(pm)}`, c, kind: 'debt', amt: ps.owed, m: pm});
+    if (ps.owed > 0) out.push(TEAMPAY() ? {i: '💸', t: `${c.name}: не виплачено ${fmt(ps.owed)} грн за ${monL(pm)}`, c, kind: 'payout', amt: ps.owed, m: pm} : {i: '💸', t: `${c.name} винен ${fmt(ps.owed)} грн за ${monL(pm)}`, c, kind: 'debt', amt: ps.owed, m: pm});
+    if (!c.card && TEAMPAY() && s.gross) out.push({i: '💳', t: `${c.name} не додав картку для виплат`, c, kind: 'silent'});
   });
   if (!out.length) return '';
-  return `<h2>Потребує уваги <small>${out.length}</small></h2><div class="alerts">${out.map(a => `<div class="al"><span>${a.i}</span><p>${esc(a.t)}</p><button class="btn sm ghost" data-a="${a.kind === 'debt' ? 'remind' : 'write'}" data-id="${a.c.id}"${a.amt ? ` data-amt="${a.amt}" data-m="${a.m}"` : ''}>${a.kind === 'debt' ? 'Нагадати' : 'Написати'}</button></div>`).join('')}</div>`;
+  return `<h2>Потребує уваги <small>${out.length}</small></h2><div class="alerts">${out.map(a => `<div class="al"><span>${a.i}</span><p>${esc(a.t)}</p><button class="btn sm ghost" data-a="${a.kind === 'debt' ? 'remind' : a.kind === 'payout' ? 'quickPay' : 'write'}" data-id="${a.c.id}"${a.amt ? ` data-amt="${a.amt}" data-m="${a.m}"` : ''}>${a.kind === 'debt' ? 'Нагадати' : a.kind === 'payout' ? '✓ Виплатив' : 'Написати'}</button></div>`).join('')}</div>`;
 }
 function ownerHTML() {
   const {team, tot} = teamStats(month), isCur = month === D.today.slice(0, 7), prev = teamStats(prevMonth(month)).tot.gross;
@@ -540,7 +580,7 @@ function ownerHTML() {
   let fcMine = 0, fcGross = 0;
   if (isCur) team.forEach(({c, s}) => { if (!c.active) return; const f = forecast(c.id, c.days); const g = f ? f.total : s.gross; const r = g >= cfg().threshold ? cfg().rateHigh : cfg().rate; fcGross += g; fcMine += Math.round(g * (SHARE[r] != null ? SHARE[r] : r / 2) / 100); });
   let h = `<div class="top"><div><h1>Команда</h1><p>${active} ${pl(active, 'активний курʼєр', 'активні курʼєри', 'активних курʼєрів')}</p></div>${view === 'team' ? navBar() : monBar()}</div>
-  <div class="seg">${[['team', 'Курʼєри'], ['plan', 'Графік'], ['money', 'Оплати']].map(([v, n]) => `<button class="${view === v ? 'on' : ''}" data-a="view" data-v="${v}">${n}</button>`).join('')}</div>`;
+  <div class="seg tabs">${[['team', 'Курʼєри'], ['plan', 'Графік'], ['money', 'Оплати'], ['hire', 'Набір'], ['more', 'Ще']].map(([v, n]) => `<button class="${view === v ? 'on' : ''}" data-a="view" data-v="${v}">${n}</button>`).join('')}</div>`;
   if (view === 'team') h += perSeg();
   if (view === 'team' && period === 'week') h += ownerWeekHTML();
   else if (view === 'team') {
@@ -549,13 +589,13 @@ function ownerHTML() {
       <div class="mine"><div><small>Твоя частка</small><b data-cnt="${tot.mine}" data-suf=" грн">${fmt(tot.mine)} грн</b></div><div><small>${PARTNER}</small><b>${fmt(tot.partner)} грн</b></div><div><small>Віддають усього</small><b>${fmt(tot.cut)} грн</b></div></div></div>`;
     h += payoutsHTML();
     if (isCur && fcGross) h += `<div class="fc"><span>🔮</span><div><b>Прогноз: команда ~${fmt(fcGross)} грн, твоя частка ~${fmt(fcMine)} грн</b><small>Якщо всі працюватимуть за графіком у своєму середньому темпі</small></div></div>`;
-    h += `<div class="split"><div class="cell ok"><small>Отримав</small><b>${fmt(tot.paid)} грн</b></div><div class="cell ${tot.owed ? 'warn' : 'ok'}"><small>Ще мають віддати</small><b>${fmt(tot.owed)} грн</b></div></div>`;
+    h += `<div class="split"><div class="cell ok"><small>${TEAMPAY() ? 'Виплачено курʼєрам' : 'Отримав'}</small><b>${fmt(tot.paid)} грн</b></div><div class="cell ${tot.owed ? 'warn' : 'ok'}"><small>${TEAMPAY() ? 'Ще виплатити' : 'Ще мають віддати'}</small><b>${fmt(tot.owed)} грн</b></div></div>`;
     if (isCur) h += alertsHTML();
     const n = daysIn(month), dv = dayVals('', month), vals = Array.from({length: n}, (_, i) => dv[`${month}-${pad(i + 1)}`] || 0);
     h += `<h2>Заробіток команди по днях <small>${monL(month)}</small></h2><div class="card">${bars(vals, vals.map((_, i) => ((i + 1) % 5 === 0 || i === 0 ? String(i + 1) : '')), isCur ? +D.today.slice(8) - 1 : -1)}</div>`;
     h += sourcesHTML();
     h += monthHist('');
-    h += `<h2>Рейтинг <small>до ${fmt(cfg().threshold)} — ставка ${cfg().rate}%</small></h2><div class="list">${team.length ? team.map(({c, s}, i) => `<button class="li${c.active ? '' : ' off'}" data-a="courier" data-id="${c.id}"><span class="md">${c.active && s.gross && i < 3 ? medals[i] : `<i>${i + 1}</i>`}</span><span class="m"><b>${esc(c.name)}<span class="badge${s.rate === cfg().rateHigh ? ' hi' : ''}">${s.rate}%</span></b><small>${s.shifts} ${pl(s.shifts, 'зміна', 'зміни', 'змін')}${s.last ? `, остання ${fday(s.last)}` : ''}${c.active ? '' : ', не в команді'}</small><span class="bar sm"><i style="width:${Math.min(100, s.gross / cfg().threshold * 100).toFixed(1)}%"></i></span></span><span class="v">${fmt(s.gross)} грн<small>${s.owed ? `винен ${fmt(s.owed)}` : s.cut ? 'усе віддав ✓' : ''}</small></span></button>`).join('') : '<div class="empty">Поки нікого. Скинь курʼєрам посилання на бота.</div>'}</div>`;
+    h += `<h2>Рейтинг <small>до ${fmt(cfg().threshold)} — ставка ${cfg().rate}%</small></h2><div class="list">${team.length ? team.map(({c, s}, i) => `<button class="li${c.active ? '' : ' off'}" data-a="courier" data-id="${c.id}"><span class="md">${c.active && s.gross && i < 3 ? medals[i] : `<i>${i + 1}</i>`}</span><span class="m"><b>${esc(c.name)}<span class="badge${s.rate === cfg().rateHigh ? ' hi' : ''}">${s.rate}%</span></b><small>${s.shifts} ${pl(s.shifts, 'зміна', 'зміни', 'змін')}${s.last ? `, остання ${fday(s.last)}` : ''}${c.active ? '' : ', не в команді'}</small><span class="bar sm"><i style="width:${Math.min(100, s.gross / cfg().threshold * 100).toFixed(1)}%"></i></span></span><span class="v">${fmt(s.gross)} грн<small>${s.owed ? (TEAMPAY() ? `ще виплатити ${fmt(s.owed)}` : `винен ${fmt(s.owed)}`) : s.cut ? (TEAMPAY() ? 'виплачено ✓' : 'усе віддав ✓') : ''}</small></span></button>`).join('') : '<div class="empty">Поки нікого. Скинь курʼєрам посилання на бота.</div>'}</div>`;
   } else if (view === 'plan') {
     const wk = weekDays(), todayPlan = D.couriers.filter(c => c.active && c.days.includes(wdOf(D.today))), todayDone = todayPlan.filter(c => D.entries.some(e => e.id === c.id && e.date === D.today));
     h += `<div class="fc"><span>📋</span><div><b>Сьогодні за графіком ${todayPlan.length}, вписали зміну ${todayDone.length}</b><small>${todayPlan.filter(c => !todayDone.includes(c)).map(c => c.name).join(', ') || 'Усі, хто мав працювати, уже вписали'}</small></div></div>
@@ -564,19 +604,156 @@ function ownerHTML() {
       const worked = D.entries.filter(e => e.date === k && e.earned > 0), wsum = worked.reduce((s, e) => s + e.earned, 0), ids = worked.map(e => e.id);
       return `<div class="gday${k === D.today ? ' today' : ''}${k < D.today ? ' past' : ''}"><b>${WDS[i]}<small>${+k.slice(8)}</small></b><div class="ppl">${ppl.length ? ppl.map(c => `<span class="${ids.includes(c.id) ? 'did' : k < D.today ? 'no' : ''}">${ids.includes(c.id) ? '✓ ' : ''}${esc(c.name)}</span>`).join('') : '<em>нікого</em>'}</div><span class="h">${wsum ? `${fmt(wsum)} грн` : hrs ? `${fmt(hrs)} год` : ''}</span></div>`;
     }).join('')}</div>`;
+  } else if (view === 'hire') {
+    h += hireHTML();
+  } else if (view === 'more') {
+    h += moreHTML();
   } else {
     const pays = D.payments.filter(p => p.date.slice(0, 7) === month).sort((a, b) => (a.date < b.date ? 1 : -1));
     const name = id => (D.couriers.find(c => c.id === id) || {}).name || 'Курʼєр';
     const debts = team.filter(x => x.s.owed > 0).sort((a, b) => b.s.owed - a.s.owed);
     h += refBonusesHTML();
-    h += `<div class="split" style="margin-top:0"><div class="cell ok"><small>Твоя частка</small><b>${fmt(tot.mine)} грн</b></div><div class="cell"><small>${PARTNER}</small><b>${fmt(tot.partner)} грн</b></div><div class="cell"><small>Мають віддати всього</small><b>${fmt(tot.cut)} грн</b></div><div class="cell ok"><small>Отримано</small><b>${fmt(tot.paid)} грн</b></div></div>`;
-    if (tot.cut) h += `<div class="card" style="margin-top:8px"><small class="mut">Зібрано ${Math.round(tot.paid / tot.cut * 100)}% від належного</small><span class="bar"><i style="width:${Math.min(100, tot.paid / tot.cut * 100)}%"></i></span></div>`;
-    if (debts.length) h += `<h2>Хто винен <small>${fmt(tot.owed)} грн</small></h2><div class="list">${debts.map(({c, s}) => `<div class="li"><span class="m"><b>${esc(c.name)}</b><small>з ${fmt(s.cut)} віддав ${fmt(s.paid)}</small></span><span class="v">${fmt(s.owed)} грн</span><button class="btn sm ghost" data-a="remind" data-id="${c.id}" data-amt="${s.owed}" data-m="${month}">Нагадати</button></div>`).join('')}</div>`;
-    h += `<h2>Оплати <small>${pays.length}</small></h2><div class="list">${pays.length ? pays.map(p => `<button class="li" data-a="payMenu" data-pid="${p.pid}"><span class="m"><b>${esc(name(p.id))}</b><small>${fday(p.date)}${p.note ? `, ${esc(p.note)}` : ''}</small></span><span class="v">${fmt(p.amount)} грн</span></button>`).join('') : '<div class="empty">Оплат ще немає. Додай оплату в картці курʼєра.</div>'}</div>`;
+    h += `<div class="split" style="margin-top:0"><div class="cell ok"><small>Твоя частка</small><b>${fmt(tot.mine)} грн</b></div><div class="cell"><small>${PARTNER}</small><b>${fmt(tot.partner)} грн</b></div>${TEAMPAY() ? `<div class="cell"><small>Курʼєрам належить</small><b>${fmt(tot.gross - tot.cut)} грн</b></div><div class="cell ok"><small>Виплачено</small><b>${fmt(tot.paid)} грн</b></div>` : `<div class="cell"><small>Мають віддати всього</small><b>${fmt(tot.cut)} грн</b></div><div class="cell ok"><small>Отримано</small><b>${fmt(tot.paid)} грн</b></div>`}</div>`;
+    const base = TEAMPAY() ? tot.gross - tot.cut : tot.cut;
+    if (base) h += `<div class="card" style="margin-top:8px"><small class="mut">${TEAMPAY() ? 'Виплачено' : 'Зібрано'} ${Math.round(tot.paid / base * 100)}% від належного</small><span class="bar"><i style="width:${Math.min(100, tot.paid / base * 100)}%"></i></span></div>`;
+    if (debts.length) h += TEAMPAY()
+      ? `<h2>Кому ще виплатити <small>${fmt(tot.owed)} грн</small></h2><div class="list">${debts.map(({c, s}) => `<div class="li"><span class="m"><b>${esc(c.name)}</b><small>з ${fmt(s.keep)} виплачено ${fmt(s.paid)}</small><small>${c.card ? `💳 ${cardMask(c.card)}` : '⚠️ картки немає'}</small></span><span class="v">${fmt(s.owed)} грн</span><button class="btn sm" data-a="quickPay" data-id="${c.id}" data-amt="${s.owed}" data-m="${month}">✓ Виплатив</button></div>`).join('')}</div>`
+      : `<h2>Хто винен <small>${fmt(tot.owed)} грн</small></h2><div class="list">${debts.map(({c, s}) => `<div class="li"><span class="m"><b>${esc(c.name)}</b><small>з ${fmt(s.cut)} віддав ${fmt(s.paid)}</small></span><span class="v">${fmt(s.owed)} грн</span><button class="btn sm ghost" data-a="remind" data-id="${c.id}" data-amt="${s.owed}" data-m="${month}">Нагадати</button></div>`).join('')}</div>`;
+    h += `<h2>${TEAMPAY() ? 'Виплати' : 'Оплати'} <small>${pays.length}</small></h2><div class="list">${pays.length ? pays.map(p => `<button class="li" data-a="payMenu" data-pid="${p.pid}"><span class="m"><b>${esc(name(p.id))}</b><small>${fday(p.date)}${p.note ? `, ${esc(p.note)}` : ''}</small></span><span class="v">${fmt(p.amount)} грн</span></button>`).join('') : `<div class="empty">${TEAMPAY() ? 'Виплат ще немає. Натисни «✓ Виплатив» або додай виплату в картці курʼєра.' : 'Оплат ще немає. Додай оплату в картці курʼєра.'}</div>`}</div>`;
   }
   if (D.courier) h += `<button class="lnk" data-a="view" data-v="me">Мій кабінет курʼєра</button>`;
   if (D.sheetUrl) h += `<button class="lnk" data-a="sheet">Відкрити Google Таблицю</button>`;
   return h;
+}
+
+/* ---------- набір, інвентар, витрати, налаштування ---------- */
+const TEAMPAY = () => cfg().flow !== 'courier';
+const ST = {new: ['🆕', 'Нові'], interview: ['💬', 'Співбесіда'], trial: ['🚲', 'Пробна зміна'], working: ['✅', 'Працює'], dropped: ['⛔', 'Відпав']};
+const GK = {bike: '🚲 Велосипед', bag: '🎒 Сумка', other: '📦 Інше'};
+const EC = {ads: '📣 Реклама', referral: '🤝 Реферальні', bike: '🚲 Велосипеди', other: '✨ Інше'};
+const lastDay = m => `${m}-${pad(daysIn(m))}`;
+const payDate = m => (m === D.today.slice(0, 7) ? D.today : lastDay(m));
+function contactLink(v) {
+  const s = String(v || '').trim();
+  if (/^@?[A-Za-z][\w]{3,}$/.test(s)) return {k: 'tg', u: `https://t.me/${s.replace('@', '')}`, t: '✈️ Написати'};
+  if (/^\+?\d[\d\s()-]{8,}$/.test(s)) return {k: 'tel', u: `tel:${s.replace(/[^\d+]/g, '')}`, t: '📞 Подзвонити'};
+  return null;
+}
+function hireHTML() {
+  const cs = (D.candidates || []).slice().sort((a, b) => (a.updated < b.updated ? 1 : -1));
+  const cnt = k => cs.filter(c => c.status === k).length, total = cs.length, worked = cnt('working');
+  const funnel = ['new', 'interview', 'trial', 'working'];
+  // скільки дійшли щонайменше до етапу
+  const reach = k => cs.filter(c => funnel.indexOf(c.status) >= funnel.indexOf(k) && c.status !== 'dropped').length + (k === 'new' ? cnt('dropped') : 0);
+  let h = `<div class="hero"><small>Кандидати за весь час</small><b class="big">${total}</b><small>${worked} ${pl(worked, 'вийшов', 'вийшли', 'вийшли')} на роботу${total ? `, конверсія ${Math.round(worked / total * 100)}%` : ''}</small>
+    <div class="funnel">${funnel.map(k => `<div><span>${ST[k][0]}</span><b>${cnt(k)}</b><small>${ST[k][1]}</small><i style="width:${total ? Math.max(4, reach(k) / total * 100) : 4}%"></i></div>`).join('')}</div></div>`;
+  const srcs = Object.keys(SRC).map(k => ({k, n: cs.filter(c => c.source === k).length, w: cs.filter(c => c.source === k && c.status === 'working').length})).filter(x => x.n);
+  if (srcs.length) h += `<h2>Який канал працює</h2><div class="list">${srcs.sort((a, b) => b.w - a.w || b.n - a.n).map(x => `<div class="li"><span class="m"><b>${SRC[x.k]}</b><small>${x.n} ${pl(x.n, 'заявка', 'заявки', 'заявок')}</small></span><span class="v">${x.w} <small>${pl(x.w, 'вийшов', 'вийшли', 'вийшли')}</small></span></div>`).join('')}</div>`;
+  h += `<h2>Новий кандидат</h2><form class="card form" data-f="cand">
+    <label>Імʼя<input class="in" name="name" maxlength="40" required placeholder="Напр. Олег"></label>
+    <label>Контакт<input class="in" name="contact" maxlength="60" placeholder="@нік або телефон"></label>
+    <div class="w"><span class="lbl">Звідки</span><div class="srcch">${Object.entries(SRC).map(([k, v]) => `<label class="chip"><input type="radio" name="source" value="${k}"><span>${v}</span></label>`).join('')}</div></div>
+    <label class="w">Нотатка<input class="in" name="note" maxlength="300" placeholder="Напр. співбесіда в пт о 15:00"></label>
+    <button class="btn w" type="submit">Додати</button></form>`;
+  ['new', 'interview', 'trial', 'working', 'dropped'].forEach(k => {
+    const l = cs.filter(c => c.status === k);
+    if (!l.length) return;
+    h += `<h2>${ST[k][0]} ${ST[k][1]} <small>${l.length}</small></h2><div class="list">${l.map(c => `<button class="li" data-a="candOpen" data-cid="${c.cid}"><span class="m"><b>${esc(c.name)}</b><small>${[c.contact && esc(c.contact), SRC[c.source], `оновлено ${fday(c.updated)}`].filter(Boolean).join(', ')}</small>${c.note ? `<small>${esc(c.note)}</small>` : ''}</span><span class="v">›</span></button>`).join('')}</div>`;
+  });
+  if (!total) h += `<div class="empty card" style="margin-top:12px">Додавай сюди кожного, хто відгукнувся. Так буде видно, який канал реально дає курʼєрів.</div>`;
+  return h;
+}
+function candSheet(cid) {
+  const c = (D.candidates || []).find(x => x.cid === cid); if (!c) return;
+  const ln = contactLink(c.contact);
+  openSheet(`<h3>${esc(c.name)}</h3><p class="mut">Додано ${fday(c.created)}${c.contact ? `, ${esc(c.contact)}` : ''}</p>
+    ${ln ? `<div class="row2"><a class="btn ghost" href="${ln.u}" target="_blank" rel="noopener">${ln.t}</a></div>` : ''}
+    <h2>Етап</h2><div class="stg">${Object.entries(ST).map(([k, v]) => `<button class="${c.status === k ? 'on' : ''}" data-a="candSt" data-cid="${cid}" data-st="${k}">${v[0]} ${v[1]}</button>`).join('')}</div>
+    <h2>Дані</h2><form class="form" data-f="cand" data-cid="${cid}">
+      <label>Імʼя<input class="in" name="name" maxlength="40" value="${esc(c.name)}"></label>
+      <label>Контакт<input class="in" name="contact" maxlength="60" value="${esc(c.contact)}"></label>
+      <label class="w">Звідки<select class="in" name="source"><option value="">Не вказано</option>${Object.entries(SRC).map(([k, v]) => `<option value="${k}"${c.source === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="w">Нотатка<textarea class="in" name="note" rows="3" maxlength="300">${esc(c.note)}</textarea></label>
+      <button class="btn ghost w" type="submit">Зберегти</button></form>
+    <div class="row2"><button class="btn ghost" data-a="close">Закрити</button><button class="btn red" data-a="candDel" data-cid="${cid}">Видалити</button></div>`);
+}
+function profit(m) {
+  const {tot} = teamStats(m), ex = (D.expenses || []).filter(x => x.date.slice(0, 7) === m);
+  const spent = ex.reduce((a, x) => a + x.amount, 0), share = tot.cut ? tot.mine / tot.cut : 0.5;
+  const newC = D.couriers.filter(c => (c.joined || '').slice(0, 7) === m).length, acq = ex.filter(x => x.cat === 'ads' || x.cat === 'referral').reduce((a, x) => a + x.amount, 0);
+  return {tot, ex, spent, net: tot.cut - spent, myNet: Math.round(tot.mine - spent * share), partnerNet: Math.round(tot.partner - spent * (1 - share)), newC, acq, cac: newC ? Math.round(acq / newC) : 0};
+}
+function moreHTML() {
+  const p = profit(month), cf = cfg();
+  let h = `<div class="hero"><small>Чистий прибуток команди за ${monL(month)}</small><b class="big">${fmt(p.net)} грн</b>
+    <small>частка з курʼєрів ${fmt(p.tot.cut)} грн мінус витрати ${fmt(p.spent)} грн</small>
+    <div class="mine"><div><small>Твій чистий</small><b>${fmt(p.myNet)} грн</b></div><div><small>${PARTNER}</small><b>${fmt(p.partnerNet)} грн</b></div><div><small>Ціна 1 курʼєра</small><b>${p.newC ? `${fmt(p.cac)} грн` : '—'}</b></div></div></div>
+    <p class="mut" style="margin:8px 2px 0">Витрати діляться між вами в тій самій пропорції, що й частки. Ціна курʼєра = реклама + реферальні ÷ нові курʼєри за місяць (${p.newC}).</p>`;
+  h += `<h2>Витрати <small>${monL(month)}</small></h2><form class="card form" data-f="expense">
+    <label>Сума, грн<input class="in" name="amount" type="number" inputmode="decimal" min="1" placeholder="400"></label>
+    <label>Дата<input class="in" name="date" type="date" value="${payDate(month)}" max="${D.today}"></label>
+    <div class="w"><div class="srcch">${Object.entries(EC).map(([k, v], i) => `<label class="chip"><input type="radio" name="cat" value="${k}"${i === 0 ? ' checked' : ''}><span>${v}</span></label>`).join('')}</div></div>
+    <label class="w">Що це<input class="in" name="note" maxlength="120" placeholder="Напр. підняття на OLX"></label>
+    <button class="btn w" type="submit">Додати витрату</button></form>`;
+  if (p.ex.length) h += `<div class="list" style="margin-top:8px">${p.ex.sort((a, b) => (a.date < b.date ? 1 : -1)).map(x => `<div class="li"><span class="m"><b>${EC[x.cat] || EC.other}</b><small>${fday(x.date)}${x.note ? `, ${esc(x.note)}` : ''}</small></span><span class="v">${fmt(x.amount)} грн</span><button class="btn sm ghost" data-a="expDel" data-eid="${x.eid}" aria-label="Видалити">✕</button></div>`).join('')}</div>`;
+  // інвентар
+  const gear = (D.gear || []).slice().sort((a, b) => (a.kind + a.num).localeCompare(b.kind + b.num, 'uk', {numeric: true}));
+  const holder = id => (D.couriers.find(c => c.id === id) || {}).name;
+  h += `<h2>Інвентар <small>${gear.filter(g => g.holder).length} видано, ${gear.filter(g => !g.holder).length} на складі</small></h2>`;
+  if (gear.length) h += `<div class="list">${gear.map(g => `<button class="li" data-a="gearOpen" data-gid="${g.gid}"><span class="m"><b>${GK[g.kind] || GK.other} №${esc(g.num || '—')}</b><small>${g.holder ? `у ${esc(holder(g.holder) || 'курʼєра')} з ${fday(g.since)}` : 'на складі'}${g.note ? `, ${esc(g.note)}` : ''}</small></span><span class="v">${g.holder ? '👤' : '📦'}</span></button>`).join('')}</div>`;
+  h += `<button class="btn ghost w" data-a="gearOpen" data-gid="" style="margin-top:8px">+ Додати велосипед чи сумку</button>`;
+  // налаштування
+  h += `<h2>Налаштування</h2><form class="card form" data-f="settings">
+    <div class="w"><span class="lbl">Гроші з акаунтів отримуєте</span><div class="seg two" style="margin:0">${[['team', 'Ми, платимо курʼєрам'], ['courier', 'Курʼєр, віддає нам']].map(([v, n]) => `<label class="segr"><input type="radio" name="flow" value="${v}"${cf.flow === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div></div>
+    <label class="tgl w"><input type="checkbox" name="proofRequired"${cf.proofRequired ? ' checked' : ''}><span>Скрін з Bolt обовʼязковий до кожної зміни</span></label>
+    <label class="w">Бонус курʼєру тижня, грн (0 — вимкнено)<input class="in" name="weekBonus" type="number" inputmode="numeric" min="0" value="${cf.weekBonus || 0}"></label>
+    <label class="tgl w"><input type="checkbox" name="remind"${cf.remind ? ' checked' : ''}><span>Нагадувати курʼєрам вписати зміну о <select class="in sm" name="remindHour">${[19, 20, 21, 22, 23].map(x => `<option${x === cf.remindHour ? ' selected' : ''}>${x}</option>`).join('')}</select>:00</span></label>
+    <label class="tgl w"><input type="checkbox" name="summary"${cf.summary ? ' checked' : ''}><span>Звіт за тиждень мені й ${PARTNER === 'Гоша' ? 'Гоші' : 'Жені'} щопонеділка о 10:00</span></label>
+    <button class="btn w" type="submit">Зберегти налаштування</button></form>
+  <div class="card ntf ${D.notify ? 'on' : ''}"><b>${D.notify ? '🔔 Сповіщення працюють' : '🔕 Сповіщення ще не увімкнені'}</b>
+    <p class="mut">${D.notify ? 'Бот сам нагадує курʼєрам і надсилає вам звіти.' : 'Один раз в Apps Script: вибери функцію <b>setup</b> біля кнопки «Выполнить» і натисни її, дай дозволи. Після цього бот почне писати сам.'}</p>
+    <button class="btn ghost w" data-a="testMsg">Надіслати мені тестове повідомлення</button></div>`;
+  return h;
+}
+function gearSheet(gid) {
+  const g = (D.gear || []).find(x => x.gid === gid) || {gid: '', kind: 'bike', num: '', holder: '', note: ''};
+  openSheet(`<h3>${gid ? `${GK[g.kind] || GK.other} №${esc(g.num)}` : 'Новий інвентар'}</h3>
+    <form class="form" data-f="gear" data-gid="${gid}">
+      <div class="w"><div class="srcch">${Object.entries(GK).map(([k, v]) => `<label class="chip"><input type="radio" name="kind" value="${k}"${g.kind === k ? ' checked' : ''}><span>${v}</span></label>`).join('')}</div></div>
+      <label>Номер<input class="in" name="num" maxlength="20" value="${esc(g.num)}" placeholder="Напр. 2"></label>
+      <label>У кого<select class="in" name="holder"><option value="">📦 На складі</option>${D.couriers.filter(c => c.active || c.id === g.holder).map(c => `<option value="${c.id}"${g.holder === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <label class="w">Нотатка<input class="in" name="note" maxlength="120" value="${esc(g.note)}" placeholder="Напр. новий замок, застава 500"></label>
+      <button class="btn w" type="submit">Зберегти</button></form>
+    <div class="row2"><button class="btn ghost" data-a="close">Закрити</button>${gid ? `<button class="btn red" data-a="gearDel" data-gid="${gid}">Видалити</button>` : ''}</div>`);
+}
+// скрін зміни
+let pendingProof = '';
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.72)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad_image')); };
+    img.src = url;
+  });
+}
+async function showProof(id, date) {
+  openSheet(`<h3>Скрін за ${fday(date)}</h3><div class="proofimg"><span class="mut">Завантажую…</span></div><button class="btn ghost w" data-a="close" style="margin-top:10px">Закрити</button>`);
+  try { const r = await api('proof', {for: id, date}); const box = $('.proofimg'); if (box) box.innerHTML = `<img src="${r.image}" alt="Скрін зміни за ${fday(date)}">`; }
+  catch (e) { const box = $('.proofimg'); if (box) box.innerHTML = `<span class="mut">${ERR[e.message] || 'Не вдалося завантажити скрін'}</span>`; }
+}
+function rankHTML() {
+  const r = D.rank; if (!r) return '';
+  const wb = cfg().weekBonus, w = r.week, lw = r.lastWeek, me = D.courier.name;
+  const items = [];
+  if (w.pos) items.push(`<div><b>${w.pos === 1 ? '🥇' : w.pos === 2 ? '🥈' : w.pos === 3 ? '🥉' : `№${w.pos}`}</b><small>${w.pos === 1 ? 'Лідер тижня' : `місце з ${w.of} цього тижня`}</small></div>`);
+  if (r.month.pos) items.push(`<div><b>№${r.month.pos}</b><small>місце з ${r.month.of} за місяць</small></div>`);
+  if (lw.top) items.push(`<div><b>🏆</b><small>${lw.top === me ? 'Ти курʼєр минулого тижня!' : `Курʼєр минулого тижня: ${esc(lw.top)}`}</small></div>`);
+  if (!items.length && !wb) return '';
+  return `<div class="chips3 rank">${items.join('')}</div>${wb ? `<div class="tier bonus">🎁 Найкращий курʼєр тижня отримує бонус <b>${fmt(wb)} грн</b>${w.pos === 1 ? '. Поки що це ти!' : ''}</div>` : ''}`;
+}
+function myGearHTML() {
+  const g = D.gear || []; if (!g.length) return '';
+  return `<div class="mygear">${g.map(x => `<span>${GK[x.kind] || GK.other} №${esc(x.num)}${x.since ? `, з ${fday(x.since)}` : ''}</span>`).join('')}</div>`;
 }
 
 /* ---------- акаунт, картка, виплати ---------- */
@@ -612,7 +789,12 @@ function payoutText(c, s) {
   return [`💸 Виплата за ${perLabel()}`, `Курʼєр: ${c.name}${c.username ? ` (@${c.username})` : ''}`,
     c.accName || c.accPhone ? `Акаунт: ${[c.accName, c.accPhone].filter(Boolean).join(', ')}` : '',
     `Заробив: ${fmt(s.gross)} грн`, `Курʼєру (${pct}%): ${fmt(s.keep)} грн`, `Картка: ${c.card ? cardFmt(c.card) : 'не вказана'}`,
-    `${PARTNER_D()}: ${fmt(s.partner)} грн`, `Собі: ${fmt(s.mine)} грн`].filter(Boolean).join('\n');
+    `${PARTNER_D()}: ${fmt(s.partner)} грн`, `Собі: ${fmt(s.mine)} грн`, weekTop() === c.id ? `🎁 Бонус курʼєру тижня: ${fmt(cfg().weekBonus)} грн (з вашої частки навпіл за частками)` : ''].filter(Boolean).join('\n');
+}
+function weekTop() {
+  if (period !== 'week' || !cfg().weekBonus || wkSel === monOf(D.today)) return '';
+  const l = D.couriers.map(c => ({id: c.id, g: statW(c.id, wkSel).gross})).sort((a, b) => b.g - a.g);
+  return l[0] && l[0].g ? l[0].id : '';
 }
 function payoutsAll() {
   const list = D.couriers.map(c => ({c, s: payStat(c.id)})).filter(x => x.s.gross > 0).sort((a, b) => b.s.gross - a.s.gross);
@@ -690,7 +872,7 @@ function courierSheet(id) {
     <h2>${MON_N[+month.slice(5) - 1]}</h2>
     <div class="split"><div class="cell"><small>Заробив</small><b>${fmt(s.gross)} грн</b></div><div class="cell"><small>Змін і годин</small><b>${s.shifts} / ${fmt(s.hours)} год</b></div>
     <div class="cell ok"><small>Твоя частка ${pctTxt(s.myPct)}%</small><b>${fmt(s.mine)} грн</b></div><div class="cell"><small>${PARTNER} ${pctTxt(s.rate - s.myPct)}%</small><b>${fmt(s.partner)} грн</b></div>
-    <div class="cell"><small>Вже віддав</small><b>${fmt(s.paid)} грн</b></div><div class="cell ${s.owed ? 'warn' : 'ok'}"><small>Ще винен</small><b>${fmt(s.owed)} грн</b></div></div>
+    <div class="cell"><small>${TEAMPAY() ? 'Виплачено йому' : 'Вже віддав'}</small><b>${fmt(s.paid)} грн</b></div><div class="cell ${s.owed ? 'warn' : 'ok'}"><small>${TEAMPAY() ? 'Ще виплатити' : 'Ще винен'}</small><b>${fmt(s.owed)} грн</b></div></div>
     ${ad.planned ? `<div class="card in-sheet" style="margin-top:8px"><small class="mut">Дисципліна: відпрацював ${ad.worked} з ${ad.planned} днів за графіком</small><span class="bar"><i style="width:${ad.pct}%"></i></span><b class="adh ${ad.pct >= 80 ? 'up' : ad.pct >= 50 ? '' : 'down'}">${ad.pct}%</b></div>` : ''}
     ${fc ? `<div class="fc"><span>🔮</span><div><b>Прогноз: ~${fmt(fc.total)} грн за місяць</b><small>${fc.rem} ${pl(fc.rem, 'зміна', 'зміни', 'змін')} за графіком попереду</small></div></div>` : ''}
     <h2>За весь час <small>останні 4 місяці</small></h2>
@@ -702,6 +884,7 @@ function courierSheet(id) {
     <h2>Заробіток по місяцях</h2><div class="card in-sheet">${bars(mv, ms.map(m => MON_N[+m.slice(5) - 1].slice(0, 3)), ms.indexOf(month))}</div>
     <h2>Середнє по днях тижня</h2><div class="card in-sheet">${bars(at.wd.map(Math.round), WDS, at.wd.indexOf(Math.max(...at.wd)))}<p class="mut" style="margin:8px 0 0">${Math.max(...at.wd) ? `Найкращий день — ${WDS[at.wd.indexOf(Math.max(...at.wd))]}, у середньому ${fmt(Math.max(...at.wd))} грн` : 'Ще мало даних'}</p></div>
     <h2>Календар</h2><div class="card in-sheet">${heat(id, month, c.days)}</div>
+    ${(D.gear || []).some(g => g.holder === id) ? `<h2>Видано</h2><div class="mygear">${D.gear.filter(g => g.holder === id).map(x => `<span>${GK[x.kind] || GK.other} №${esc(x.num)}${x.since ? `, з ${fday(x.since)}` : ''}</span>`).join('')}</div>` : ''}
     <h2>Акаунт і картка</h2><div class="card in-sheet info">
       <p>Акаунт: <b>${c.accName ? esc(c.accName) : '—'}</b>${c.accPhone ? `, ${esc(c.accPhone)}` : ''}</p>
       <p>Картка: <b>${c.card ? esc(cardFmt(c.card)) : 'не вказана'}</b></p>
@@ -719,9 +902,9 @@ function courierSheet(id) {
       <label class="w">Телефон<input class="in" name="phone" type="tel" value="${esc(c.phone)}" placeholder="+380..."></label>
       ${accFields(c)}
       <button class="btn ghost w" type="submit">Зберегти</button></form>
-    <h2>Додати оплату</h2><form class="form" data-f="pay" data-id="${id}"><label>Сума, грн<input class="in" name="amount" type="number" inputmode="decimal" min="1" value="${s.owed || ''}"></label><label>Дата<input class="in" name="date" type="date" value="${D.today}" max="${D.today}"></label><label class="w">Примітка<input class="in" name="note" maxlength="80" placeholder="Напр. готівкою"></label><button class="btn w" type="submit">Записати оплату</button></form>
+    <h2>${TEAMPAY() ? 'Записати виплату курʼєру' : 'Додати оплату'}</h2><form class="form" data-f="pay" data-id="${id}"><label>Сума, грн<input class="in" name="amount" type="number" inputmode="decimal" min="1" value="${s.owed || ''}"></label><label>Дата<input class="in" name="date" type="date" value="${payDate(month)}" max="${D.today}"></label>${TEAMPAY() ? '<label class="tgl w"><input type="checkbox" name="notify" checked><span>Написати курʼєру в Telegram, що виплачено</span></label>' : ''}<label class="w">Примітка<input class="in" name="note" maxlength="80" placeholder="Напр. готівкою"></label><button class="btn w" type="submit">Записати оплату</button></form>
     ${pays.length ? `<h2>Оплати</h2><div class="list">${pays.map(p => `<div class="li"><span class="m"><b>${fday(p.date)}</b><small>${esc(p.note)}</small></span><span class="v">${fmt(p.amount)} грн</span></div>`).join('')}</div>` : ''}
-    <h2>Зміни <small>${list.length}</small></h2><div class="list">${list.length ? list.map(e => `<div class="li"><span class="m"><b>${fday(e.date)}, ${WDS[wdOf(e.date) - 1]}</b><small>${e.hours} год${e.orders ? `, ${e.orders} замовл.` : ''}${e.hours ? `, ${fmt(e.earned / e.hours)} грн/год` : ''}</small></span><span class="v">${fmt(e.earned)} грн</span></div>`).join('') : '<div class="empty">Записів немає</div>'}</div>
+    <h2>Зміни <small>${list.length}${list.length ? `, зі скріном ${list.filter(e => e.proof).length}` : ''}</small></h2><div class="list">${list.length ? list.map(e => `<${e.proof ? `button data-a="seeProof" data-id="${id}" data-d="${e.date}"` : 'div'} class="li"><span class="m"><b>${fday(e.date)}, ${WDS[wdOf(e.date) - 1]}</b><small>${e.hours} год${e.orders ? `, ${e.orders} замовл.` : ''}${e.hours ? `, ${fmt(e.earned / e.hours)} грн/год` : ''}</small></span><span class="v">${fmt(e.earned)} грн<small>${e.proof ? '📸 скрін' : 'без скріна'}</small></span></${e.proof ? 'button' : 'div'}>`).join('') : '<div class="empty">Записів немає</div>'}</div>
     <div class="row2"><button class="btn ghost" data-a="close">Закрити</button><button class="btn ${c.active ? 'red' : ''}" data-a="active" data-id="${id}" data-on="${c.active ? 0 : 1}">${c.active ? 'Прибрати з команди' : 'Повернути в команду'}</button></div>`);
 }
 function sourcesHTML() {
@@ -776,6 +959,15 @@ const A = {
   copyPay: d => { const c = D.couriers.find(x => x.id === d.id); if (!c) return; copyText(payoutText(c, payStat(c.id))).then(ok => toast(ok ? `Виплату ${c.name} скопійовано` : 'Не вдалося скопіювати', !ok)); hap(); },
   copyCard: d => { const c = D.couriers.find(x => x.id === d.id); if (c) copyText(digits(c.card)).then(ok => toast(ok ? 'Номер картки скопійовано' : 'Не вдалося скопіювати', !ok)); },
   copyAll: () => { const {list, t} = payoutsAll(); const txt = [`💸 Виплати за ${perLabel()}`, '', ...list.map(({c, s}) => payoutText(c, s).split('\n').slice(1).join('\n') + '\n'), `Разом заробили: ${fmt(t.gross)} грн`, `Курʼєрам: ${fmt(t.keep)} грн`, `${PARTNER_D()}: ${fmt(t.partner)} грн`, `Собі: ${fmt(t.mine)} грн`].join('\n'); copyText(txt).then(ok => toast(ok ? 'Усі виплати скопійовано' : 'Не вдалося скопіювати', !ok)); hap(); },
+  candOpen: d => candSheet(d.cid),
+  candSt: (d, b) => { const c = D.candidates.find(x => x.cid === d.cid); if (!c) return; run('cand', {...c, status: d.st}, `${ST[d.st][0]} ${c.name}: ${ST[d.st][1].toLowerCase()}`, b).then(() => { if (D) candSheet(d.cid); }); },
+  candDel: (d, b) => { if (confirmDel !== d.cid) { confirmDel = d.cid; b.textContent = 'Точно видалити?'; return; } confirmDel = ''; run('cand', {cid: d.cid, del: true}, 'Кандидата видалено', b).then(closeSheet); },
+  gearOpen: d => gearSheet(d.gid),
+  gearDel: (d, b) => { if (confirmDel !== d.gid) { confirmDel = d.gid; b.textContent = 'Точно видалити?'; return; } confirmDel = ''; run('gear', {gid: d.gid, del: true}, 'Видалено', b).then(closeSheet); },
+  expDel: (d, b) => { if (confirmDel !== d.eid) { confirmDel = d.eid; b.textContent = '?'; return; } confirmDel = ''; run('expense', {eid: d.eid, del: true}, 'Витрату видалено', b); },
+  quickPay: (d, b) => { const c = D.couriers.find(x => x.id === d.id); if (!c) return; if (confirmDel !== 'pay' + d.id) { confirmDel = 'pay' + d.id; b.textContent = `Так, ${fmt(+d.amt)} грн`; return; } confirmDel = ''; run('pay', {for: d.id, amount: +d.amt, date: payDate(d.m), note: `виплата за ${monL(d.m)}`, notify: true}, `Виплату ${c.name} ${fmt(+d.amt)} грн записано`, b); },
+  seeProof: d => showProof(d.id, d.d),
+  testMsg: (d, b) => run('testMsg', {}, 'Повідомлення надіслано, перевір Telegram', b),
   write: d => { const c = D.couriers.find(x => x.id === d.id); if (c) openChat(c, ''); },
   remind: d => { const c = D.couriers.find(x => x.id === d.id); if (!c) return; openChat(c, `Привіт, ${c.name}! Нагадую про оплату за ${monL(d.m)}: ${fmt(+d.amt)} грн. Дякую 🙌`); },
 };
@@ -794,15 +986,28 @@ const F = {
     const e = f.elements, earned = num(e.earned.value), hours = num(e.hours.value || e.hours.placeholder);
     if (!e.date.value) return toast('Обери дату', true);
     if (!(earned > 0)) return toast('Впиши, скільки заробив', true);
-    run('entry', {date: e.date.value, hours, earned, orders: num(e.orders.value)}, `Записано: ${fmt(earned)} грн`, f.querySelector('[type=submit]')).then(() => { entryDate = ''; render(); });
+    const ex = D.entries.find(x => x.id === D.courier.id && x.date === e.date.value);
+    if (cfg().proofRequired && !pendingProof && !(ex && ex.proof)) return toast(ERR.need_proof, true);
+    run('entry', {date: e.date.value, hours, earned, orders: num(e.orders.value), proof: pendingProof || undefined}, `Записано: ${fmt(earned)} грн`, f.querySelector('[type=submit]')).then(() => { if (D) { pendingProof = ''; entryDate = ''; render(); } });
   },
+  cand: f => { const e = f.elements, cid = f.dataset.cid || '', c = cid ? D.candidates.find(x => x.cid === cid) : null; if (!e.name.value.trim()) return toast(ERR.bad_name, true);
+    const src = e.source.value !== undefined && e.source.tagName === 'SELECT' ? e.source.value : (f.querySelector('[name=source]:checked') || {}).value || '';
+    run('cand', {cid, name: e.name.value, contact: e.contact.value, source: src, note: e.note.value, status: c ? c.status : 'new'}, cid ? 'Збережено' : 'Кандидата додано', f.querySelector('[type=submit]')).then(() => { if (D && cid) candSheet(cid); }); },
+  gear: f => { const e = f.elements; run('gear', {gid: f.dataset.gid, kind: (f.querySelector('[name=kind]:checked') || {}).value || 'other', num: e.num.value, holder: e.holder.value, note: e.note.value}, 'Збережено', f.querySelector('[type=submit]')).then(() => closeSheet()); },
+  expense: f => { const e = f.elements, a = num(e.amount.value); if (!(a > 0)) return toast('Впиши суму', true); run('expense', {amount: a, date: e.date.value, cat: (f.querySelector('[name=cat]:checked') || {}).value, note: e.note.value}, `Витрату ${fmt(a)} грн додано`, f.querySelector('[type=submit]')); },
+  settings: f => { const e = f.elements; run('settings', {flow: (f.querySelector('[name=flow]:checked') || {}).value, proofRequired: e.proofRequired.checked, weekBonus: num(e.weekBonus.value), remind: e.remind.checked, remindHour: +e.remindHour.value, summary: e.summary.checked}, 'Налаштування збережено', f.querySelector('[type=submit]')); },
   account: f => { const acc = accData(f); if (!acc) return; run('account', acc, 'Дані збережено', f.querySelector('[type=submit]')).then(() => closeSheet()); },
-  pay: f => { const a = num(f.elements.amount.value); if (!(a > 0)) return toast('Впиши суму', true); run('pay', {for: f.dataset.id, amount: a, date: f.elements.date.value, note: f.elements.note.value}, `Оплату ${fmt(a)} грн записано`, f.querySelector('[type=submit]')); },
+  pay: f => { const a = num(f.elements.amount.value); if (!(a > 0)) return toast('Впиши суму', true); run('pay', {for: f.dataset.id, amount: a, date: f.elements.date.value, note: f.elements.note.value, notify: !!(f.elements.notify && f.elements.notify.checked)}, `${TEAMPAY() ? 'Виплату' : 'Оплату'} ${fmt(a)} грн записано`, f.querySelector('[type=submit]')); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT') return; const fn = A[b.dataset.a]; if (!fn) return; e.preventDefault(); fn(b.dataset, b); });
 document.addEventListener('submit', e => { const fn = F[e.target.dataset.f]; if (!fn) return; e.preventDefault(); fn(e.target); });
+document.addEventListener('change', async e => {
+  if (e.target.name !== 'proof' || !e.target.files || !e.target.files[0]) return;
+  try { pendingProof = await shrink(e.target.files[0]); const f = e.target.closest('form'); const sp = f && f.querySelector('.proofin span'); if (sp) { sp.innerHTML = `<img src="${pendingProof}" alt="">✅ Скрін додано, натисни, щоб замінити`; sp.parentElement.classList.add('has'); } }
+  catch (x) { toast(ERR.bad_image, true); }
+});
 document.addEventListener('input', e => { if (e.target.name === 'card') { const v = cardFmt(e.target.value); if (v !== e.target.value) e.target.value = v; } });
-document.addEventListener('change', e => { if (e.target.name === 'date' && e.target.closest('[data-f=entry]')) { entryDate = e.target.value || ''; render(); } if (e.target.name === 'source') { const rb = $('#refBox'); if (rb) rb.hidden = e.target.value !== 'friend'; } });
+document.addEventListener('change', e => { if (e.target.name === 'date' && e.target.closest('[data-f=entry]')) { entryDate = e.target.value || ''; pendingProof = ''; render(); } if (e.target.name === 'source') { const rb = $('#refBox'); if (rb) rb.hidden = e.target.value !== 'friend'; } });
 $('#sheetBg').addEventListener('click', closeSheet);
 
 async function boot() {

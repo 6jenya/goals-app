@@ -1,8 +1,17 @@
 <!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Код сервера</title>
-<style>body{font:16px system-ui;background:#0E1022;color:#F2F3FF;margin:0;padding:24px;max-width:560px}button{width:100%;padding:18px;border-radius:14px;border:0;background:#3FE0A0;color:#0E1022;font:600 18px system-ui;margin:16px 0}ol{line-height:1.6;color:#A3A7CF}b{color:#F2F3FF}#s{color:#3FE0A0;min-height:1.4em}</style></head><body>
+<style>body{font:16px/1.5 system-ui;background:#0E1022;color:#F2F3FF;margin:0;padding:24px;max-width:560px}button{width:100%;padding:18px;border-radius:14px;border:0;background:#3FE0A0;color:#0E1022;font:600 18px system-ui;margin:16px 0 6px}ol{color:#A3A7CF;padding-left:22px}li{margin-bottom:12px}b{color:#F2F3FF}#s{color:#3FE0A0;min-height:1.4em}.n{background:#22264A;border-radius:12px;padding:12px 14px;color:#A3A7CF;font-size:14px}</style></head><body>
 <h2>Код сервера для Apps Script</h2>
 <button id="c">📋 Скопіювати весь код</button><p id="s"></p>
-<ol><li>В Apps Script натисни <b>+</b> біля «Файли» → <b>Скрипт</b>, назви <b>Код3</b>.</li><li>Видали з нового файлу все (там лише кілька рядків) і встав код.</li><li>Видали старий файл <b>Код2.0.gs</b> (⋮ → Видалити).</li><li>💾 Зберегти → Почати розгортання → <b>Керування розгортаннями</b> → ✏️ → Версія: <b>Нова версія</b> → Розгорнути.</li></ol>
+<ol>
+<li>В Apps Script натисни <b>+</b> біля «Файлы» → <b>Скрипт</b>, назви <b>Код3</b>. Зітри в ньому все і встав код.</li>
+<li>Видали старий файл <b>Код2.0.gs</b> (⋮ → Удалить). Має лишитися тільки Код3.</li>
+<li>Натисни 💾 <b>Сохранить проект</b>.</li>
+<li>Угорі біля «Отладка» є список функцій (зараз там doGet). Вибери <b>setup</b> і натисни <b>▶ Выполнить</b>.</li>
+<li>Google попросить дозволи: <b>Проверить разрешения</b> → свій акаунт → <b>Дополнительные настройки</b> → <b>Перейти на страницу проекта</b> → <b>Разрешить</b>. Це нормально: скрипт твій, він просить доступ до Telegram, Google Диску (для скрінів) і розкладу.</li>
+<li>Тобі й Гоші в бот прийде «✅ Сповіщення увімкнено».</li>
+<li><b>Начать развертывание → Управление развертываниями</b> → ✏️ → Версия: <b>Новая версия</b> → Начать развертывание.</li>
+</ol>
+<p class="n">Саме «Управление развертываниями», не «Новое развертывание», тоді посилання не зміниться.</p>
 <script>
 let code='';fetch('Code.gs?'+Date.now()).then(r=>r.text()).then(t=>{code=t;document.getElementById('s').textContent='Код завантажено: '+t.split('\n').length+' рядків'});
 document.getElementById('c').onclick=async()=>{const s=document.getElementById('s');try{await navigator.clipboard.writeText(code);s.textContent='✅ Скопійовано! Тепер встав у новий файл.'}catch(e){const a=document.createElement('textarea');a.value=code;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();s.textContent='✅ Скопійовано!'}};
