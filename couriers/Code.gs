@@ -15,11 +15,11 @@ const TZ = 'Europe/Kiev';
 const HISTORY_DAYS = 125;
 
 const SHEETS = {
-  Couriers: ['tg_id', 'name', 'username', 'days', 'hours', 'joined', 'active', 'phone', 'source', 'ref', 'ref_name', 'ref_paid', 'note'],
+  Couriers: ['tg_id', 'name', 'username', 'days', 'hours', 'joined', 'active', 'phone', 'source', 'ref', 'ref_name', 'ref_paid', 'note', 'acc_name', 'acc_phone', 'card'],
   Entries: ['tg_id', 'name', 'date', 'hours', 'earned', 'orders', 'updated'],
   Payments: ['pid', 'tg_id', 'name', 'date', 'amount', 'note'],
 };
-const TEXT_COLS = {Couriers: ['A', 'D', 'F', 'H', 'J', 'L'], Entries: ['A', 'C'], Payments: ['A', 'B', 'D']};
+const TEXT_COLS = {Couriers: ['A', 'D', 'F', 'H', 'J', 'L', 'O', 'P'], Entries: ['A', 'C'], Payments: ['A', 'B', 'D']};
 const SOURCES = ['friend', 'olx', 'telegram', 'tiktok', 'other'];
 
 function doGet() { return out({ok: true, msg: 'Сервер працює'}); }
@@ -122,7 +122,13 @@ function days(v) {
   return a.map(Number).filter(function (d, i, s) { return d >= 1 && d <= 7 && s.indexOf(d) === i; }).sort();
 }
 function isTrue(v) { return v === true || String(v).toUpperCase() === 'TRUE' || v === 1; }
-function courierOut(r) { return {id: String(r.tg_id), name: String(r.name), username: String(r.username || ''), days: days(r.days), hours: Number(r.hours) || 0, joined: dstr(r.joined), active: isTrue(r.active), phone: String(r.phone || ''), source: String(r.source || ''), ref: String(r.ref || ''), refName: String(r.ref_name || ''), refPaid: dstr(r.ref_paid), note: String(r.note || '')}; }
+function courierOut(r) { return {id: String(r.tg_id), name: String(r.name), username: String(r.username || ''), days: days(r.days), hours: Number(r.hours) || 0, joined: dstr(r.joined), active: isTrue(r.active), phone: String(r.phone || ''), source: String(r.source || ''), ref: String(r.ref || ''), refName: String(r.ref_name || ''), refPaid: dstr(r.ref_paid), note: String(r.note || ''), accName: String(r.acc_name || ''), accPhone: String(r.acc_phone || ''), card: String(r.card || '')}; }
+function cleanCard(v) { return String(v || '').replace(/\D/g, '').slice(0, 19); }
+function setAcc(row, req) {
+  if (req.accName !== undefined) setCol('Couriers', row, 'acc_name', clean(req.accName, 60));
+  if (req.accPhone !== undefined) setCol('Couriers', row, 'acc_phone', cleanPhone(req.accPhone));
+  if (req.card !== undefined) setCol('Couriers', row, 'card', cleanCard(req.card));
+}
 function cleanPhone(v) { return String(v || '').replace(/[^\d+]/g, '').slice(0, 16); }
 function entryOut(r) { return {id: String(r.tg_id), date: dstr(r.date), hours: Number(r.hours) || 0, earned: Number(r.earned) || 0, orders: Number(r.orders) || 0}; }
 function payOut(r) { return {pid: String(r.pid), id: String(r.tg_id), date: dstr(r.date), amount: Number(r.amount) || 0, note: String(r.note || '')}; }
@@ -140,13 +146,17 @@ function handle(u, req) {
       let refName = clean(req.refName, 40);
       if (ref) { const rc = findCourier(ref); if (rc) refName = String(rc.name); else ref = ''; }
       sheet('Couriers').appendRow([me, clean(req.name, 40) || tgName, clean(u.username, 40), days(req.days).join(','), num(req.hours, 1, 16), today(), true,
-        cleanPhone(req.phone), ref || refName ? 'friend' : src, ref, refName, '', '']);
+        cleanPhone(req.phone), ref || refName ? 'friend' : src, ref, refName, '', '', clean(req.accName, 60), cleanPhone(req.accPhone), cleanCard(req.card)]);
     }
   } else if (a === 'schedule') {
     const c = findCourier(me);
     if (!c) throw new Error('not_registered');
     sheet('Couriers').getRange(c._row, 2, 1, 4).setValues([[clean(req.name, 40) || c.name, clean(u.username, 40), days(req.days).join(','), num(req.hours, 1, 16)]]);
     if (req.phone !== undefined) setCol('Couriers', c._row, 'phone', cleanPhone(req.phone));
+  } else if (a === 'account') {
+    const c = findCourier(me);
+    if (!c) throw new Error('not_registered');
+    setAcc(c._row, req);
   } else if (a === 'entry' || a === 'delEntry') {
     const target = owner && req.for ? String(req.for) : me;
     const c = findCourier(target);
@@ -177,6 +187,7 @@ function handle(u, req) {
     const c = findCourier(String(req.for));
     if (!c) throw new Error('not_registered');
     if (req.note !== undefined) setCol('Couriers', c._row, 'note', clean(req.note, 300));
+    setAcc(c._row, req);
     if (req.phone !== undefined) setCol('Couriers', c._row, 'phone', cleanPhone(req.phone));
     if (req.source !== undefined) setCol('Couriers', c._row, 'source', SOURCES.indexOf(req.source) >= 0 ? req.source : '');
     if (req.ref !== undefined) {
